@@ -58,7 +58,8 @@ Duplication that is intentional, such as two backends kept in step, is accepted 
 
 ## Learn more
 
-[User guide](docs/README.md): getting started, rules, configuration, CI, reports, semantic clones.
+[User guide](docs/README.md): getting started, [recipes](docs/recipes.md), [options](docs/options.md), rules,
+configuration, CI, reports, semantic clones.
 
 dolly is one of a family of analyzers with the same options and reports:
 [arcleak](https://github.com/g-cqd/arcleak) (leaks), [deadwood](https://github.com/g-cqd/deadwood) (unused code),

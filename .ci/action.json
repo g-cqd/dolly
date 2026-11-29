@@ -3,6 +3,13 @@
     "parallel": false
   },
   "quality": {
+    "analyzers": [
+      "deadwood",
+      "dolly",
+      "arcleak",
+      "arcleak-obligations",
+      "fcheck"
+    ],
     "paths": [
       "Sources"
     ],
@@ -36,11 +43,23 @@
       "after": "archive-macos",
       "archives": true,
       "title": "Packaging · Model Bundle"
+    },
+    {
+      "id": "doc-options",
+      "run": "swift build --product dolly && .ci/swift-ci options \"$(swift build --show-bin-path)/dolly\" README.md docs",
+      "after": "linux-debug",
+      "title": "Documentation · Options"
     }
   ],
   "localChecks": [
     "quality",
     "debug",
     "self-analysis"
-  ]
+  ],
+  "licenses": {
+    "enabled": true,
+    "overrides": {
+      "swift-lmdb": "OLDAP-2.8"
+    }
+  }
 }

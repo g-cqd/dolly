@@ -4,6 +4,8 @@ dolly finds duplicated code in Swift: exact, near and structural clones, and wit
 different idioms.
 
 - [Getting started](getting-started.md): install, run, where duplication lives, adopting it, accepting a finding.
+- [Recipes](recipes.md): what to run for a goal (finding clones, quieting boilerplate, a gate, a baseline).
+- [Options](options.md): every option of every command, and how to choose them.
 - [Rules](rules.md): the four kinds of clone and how they are found.
 - [Configuration](configuration.md): thresholds, severities, and a gating policy.
 - [Using it in CI](integration.md): pull-request gates and code scanning.
