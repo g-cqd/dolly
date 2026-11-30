@@ -27,7 +27,7 @@ let package = Package(
       revision: "7aca98cb8cccc833cbfd19f0fee50d29c69df163"),
     .package(
       url: "https://github.com/g-cqd/analyzerkit.git",
-      revision: "7089a3e113b77f35d9c8f9783e2a4452f0e22275"
+      revision: "10e7d19790f71db93b8c885640eecb9b333724b0"
     ),
     .package(
       url: "https://github.com/g-cqd/AemiProtobuf.git",
@@ -52,6 +52,7 @@ let package = Package(
         .product(name: "Suppression", package: "analyzerkit"),
         .product(name: "ReportSupport", package: "analyzerkit"),
         .product(name: "SemanticEmbedding", package: "analyzerkit"),
+        .product(name: "ControlFlow", package: "analyzerkit"),
         .product(name: "AemiProtobuf", package: "AemiProtobuf"),
         .product(name: "AemiProtobufCore", package: "AemiProtobuf"),
       ],

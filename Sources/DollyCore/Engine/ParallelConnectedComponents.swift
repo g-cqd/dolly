@@ -1,6 +1,8 @@
 //  ParallelConnectedComponents.swift
 //  dolly — lifted from SwiftStaticAnalysis (MIT)
 
+internal import ControlFlow
+
 #if canImport(FoundationEssentials)
   import FoundationEssentials
 #else
