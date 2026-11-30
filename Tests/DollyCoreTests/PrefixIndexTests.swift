@@ -69,10 +69,7 @@ struct PrefixIndexTests {
 
     var truePairCount = 0
     for (first, second) in documents.pairCombinations() {
-      let jaccard = MinHashGenerator.exactJaccardSimilarity(
-        first.shingleHashes,
-        second.shingleHashes
-      )
+      let jaccard = exactJaccard(first.shingleHashes, second.shingleHashes)
       guard jaccard >= 0.8 else { continue }
       truePairCount += 1
       #expect(
@@ -135,5 +132,10 @@ struct PrefixIndexTests {
     #expect(candidates.contains(DocumentPair(id1: 0, id2: 1)))
     #expect(!candidates.contains(DocumentPair(id1: 0, id2: 2)))
     #expect(!candidates.contains(DocumentPair(id1: 1, id2: 2)))
+  }
+  private func exactJaccard(_ lhs: Set<UInt64>, _ rhs: Set<UInt64>) -> Double {
+    let unionCount = lhs.union(rhs).count
+    guard unionCount > 0 else { return 0 }
+    return Double(lhs.intersection(rhs).count) / Double(unionCount)
   }
 }
