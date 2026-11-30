@@ -23,19 +23,19 @@ let package = Package(
     .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2"),
     .package(url: "https://github.com/apple/swift-system.git", exact: "1.9.0"),
     .package(
-      url: "https://github.com/Aemi-Studio/aemi.git",
-      revision: "4a09fe9f7d8a0d3d3b0b406456e842eb7064a654"),
+      url: "https://github.com/g-cqd/Aemi.git",
+      revision: "3086356640a9d5128a5fb460058c84c8ef1e7530"),
     .package(
-      url: "https://github.com/g-cqd/analyzerkit.git",
-      revision: "fe2b8149a98d2d178d4c6180246ed5970942b97d"
+      url: "https://github.com/g-cqd/AnalyzerKit.git",
+      revision: "aee136848623449d931c378d15bd4c3e3f4ac161"
     ),
     .package(
       url: "https://github.com/g-cqd/AemiProtobuf.git",
-      revision: "49a3d23c1811a5ca2fbe88f67b71c2e6f1c899dc"
+      revision: "e1d51a7d71c20f8440c4ccce7d687e8dee7ba8a7"
     ),
     .package(
       url: "https://github.com/g-cqd/AemiJSON.git",
-      revision: "32d0bf127de787da81b3d606931556317dff5b1d"
+      revision: "b0a21e0f42ee2490931fa12fd0f8e2c78ed3e127"
     ),
   ],
   targets: [
@@ -44,15 +44,15 @@ let package = Package(
       dependencies: [
         .product(name: "SwiftSyntax", package: "swift-syntax"),
         .product(name: "SwiftParser", package: "swift-syntax"),
-        .product(name: "AemiKernel", package: "aemi"),
-        .product(name: "ProjectModel", package: "analyzerkit"),
-        .product(name: "CorpusScan", package: "analyzerkit"),
-        .product(name: "AnalyzerConfiguration", package: "analyzerkit"),
-        .product(name: "SourceCorpus", package: "analyzerkit"),
-        .product(name: "Suppression", package: "analyzerkit"),
-        .product(name: "ReportSupport", package: "analyzerkit"),
-        .product(name: "SemanticEmbedding", package: "analyzerkit"),
-        .product(name: "ControlFlow", package: "analyzerkit"),
+        .product(name: "AemiKernel", package: "Aemi"),
+        .product(name: "ProjectModel", package: "AnalyzerKit"),
+        .product(name: "CorpusScan", package: "AnalyzerKit"),
+        .product(name: "AnalyzerConfiguration", package: "AnalyzerKit"),
+        .product(name: "SourceCorpus", package: "AnalyzerKit"),
+        .product(name: "Suppression", package: "AnalyzerKit"),
+        .product(name: "ReportSupport", package: "AnalyzerKit"),
+        .product(name: "SemanticEmbedding", package: "AnalyzerKit"),
+        .product(name: "ControlFlow", package: "AnalyzerKit"),
         .product(name: "AemiProtobuf", package: "AemiProtobuf"),
         .product(name: "AemiProtobufCore", package: "AemiProtobuf"),
       ],
@@ -62,12 +62,12 @@ let package = Package(
       name: "dolly",
       dependencies: [
         "DollyCore",
-        .product(name: "AnalyzerCLI", package: "analyzerkit"),
-        .product(name: "AnalyzerConfiguration", package: "analyzerkit"),
-        .product(name: "CorpusScan", package: "analyzerkit"),
-        .product(name: "ProjectModel", package: "analyzerkit"),
-        .product(name: "ReportSupport", package: "analyzerkit"),
-        .product(name: "SourceCorpus", package: "analyzerkit"),
+        .product(name: "AnalyzerCLI", package: "AnalyzerKit"),
+        .product(name: "AnalyzerConfiguration", package: "AnalyzerKit"),
+        .product(name: "CorpusScan", package: "AnalyzerKit"),
+        .product(name: "ProjectModel", package: "AnalyzerKit"),
+        .product(name: "ReportSupport", package: "AnalyzerKit"),
+        .product(name: "SourceCorpus", package: "AnalyzerKit"),
         .product(name: "ArgumentParser", package: "swift-argument-parser"),
         .product(name: "SystemPackage", package: "swift-system"),
       ],
@@ -76,14 +76,14 @@ let package = Package(
     .testTarget(
       name: "DollyCoreTests",
       dependencies: [
-        "DollyCore", .product(name: "AemiKernel", package: "aemi"),
-        .product(name: "ControlFlow", package: "analyzerkit"),
-        .product(name: "SourceCorpus", package: "analyzerkit"),
-        .product(name: "WordPiece", package: "analyzerkit"),
-        .product(name: "SemanticEmbedding", package: "analyzerkit"),
-        .product(name: "Suppression", package: "analyzerkit"),
-        .product(name: "ReportSupport", package: "analyzerkit"),
-        .product(name: "CorpusScan", package: "analyzerkit"),
+        "DollyCore", .product(name: "AemiKernel", package: "Aemi"),
+        .product(name: "ControlFlow", package: "AnalyzerKit"),
+        .product(name: "SourceCorpus", package: "AnalyzerKit"),
+        .product(name: "WordPiece", package: "AnalyzerKit"),
+        .product(name: "SemanticEmbedding", package: "AnalyzerKit"),
+        .product(name: "Suppression", package: "AnalyzerKit"),
+        .product(name: "ReportSupport", package: "AnalyzerKit"),
+        .product(name: "CorpusScan", package: "AnalyzerKit"),
         .product(name: "AemiProtobuf", package: "AemiProtobuf"),
         .product(name: "AemiJSON", package: "AemiJSON"),
       ],
