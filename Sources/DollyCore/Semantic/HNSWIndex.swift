@@ -90,19 +90,12 @@ struct HNSWSearchResult<Identifier: Hashable & Sendable>: Sendable {
 enum HNSWVectorMath {
   @inlinable
   static func normalize(_ v: inout [Float]) {
-    var sumSq: Float = 0
-    for value in v { sumSq += value * value }
-    guard sumSq > 0 else { return }
-    let inv = 1.0 / sqrt(sumSq)
-    for i in 0..<v.count { v[i] *= inv }
+    VectorMath.normalizeInPlace(&v)
   }
 
   @inlinable
   static func dot(_ a: [Float], _ b: [Float]) -> Float {
-    precondition(a.count == b.count, "dimension mismatch")
-    var acc: Float = 0
-    for i in 0..<a.count { acc += a[i] * b[i] }
-    return acc
+    VectorMath.dot(a, b)
   }
 
   /// Cosine distance for already-normalized vectors: `1 - dot(a, b)`.

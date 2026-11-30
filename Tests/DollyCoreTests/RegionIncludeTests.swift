@@ -162,4 +162,33 @@ import Testing
       try Configuration(includeRegions: "bogus").regionSelection()
     }
   }
+  @Test("excluding test drops test-only clones completely instead of downgrading them to notes")
+  func excludeTestDropsTestFindings() async throws {
+    let dir = try makeTemporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let body = """
+      func duplicatedHelper(_ x: Int, _ y: Int) -> Int {
+        var total = x + y
+        if total > 10 { total += 3 } else { total -= 2 }
+        if total > 20 { total *= 2 } else { total += 5 }
+        return total + x * 3 - y * 2
+      }
+      """
+    let file = dir.appendingPathComponent("SampleTests.swift")
+    try
+      "import Testing\n\(body)\n\(body.replacingOccurrences(of: "duplicatedHelper", with: "duplicatedHelper2"))\n"
+      .write(to: file, atomically: true, encoding: .utf8)
+
+    let defaultReport = try await Analyzer(configuration: Configuration()).analyze(paths: [
+      file.path
+    ])
+    #expect(!defaultReport.findings.isEmpty)
+
+    let excludedConfig = Configuration(excludeRegions: "test")
+    let excludedReport = try await Analyzer(configuration: excludedConfig).analyze(paths: [
+      file.path
+    ])
+    #expect(excludedReport.findings.isEmpty)
+  }
+
 }

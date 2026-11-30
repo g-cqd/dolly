@@ -22,13 +22,26 @@ struct FileContext: Sendable, Codable, Equatable {
   let isTestCode: Bool
   /// `#Preview` bodies and `PreviewProvider` types.
   let previewSpans: [LineSpan]
+  /// Full region flags from `ProjectClassification` (`test`, `mock`, `generated`, `script`, etc.).
+  /// Raw `CodeRegion` bitmask (Codable-friendly).
+  let regionRawValue: UInt8
+
+  var region: CodeRegion { CodeRegion(rawValue: regionRawValue) }
 
   static let production = FileContext(isGenerated: false, isTestCode: false, previewSpans: [])
 
-  init(isGenerated: Bool, isTestCode: Bool, previewSpans: [LineSpan]) {
+  init(isGenerated: Bool, isTestCode: Bool, previewSpans: [LineSpan], region: CodeRegion? = nil) {
     self.isGenerated = isGenerated
     self.isTestCode = isTestCode
     self.previewSpans = previewSpans
+    if let region {
+      self.regionRawValue = region.rawValue
+    } else {
+      var inferred: CodeRegion = .production
+      if isGenerated { inferred.insert(.generated) }
+      if isTestCode { inferred.insert(.test) }
+      self.regionRawValue = inferred.rawValue
+    }
   }
 
   /// The context `classification` gives the file: its project first, then its content (ADR-0024).

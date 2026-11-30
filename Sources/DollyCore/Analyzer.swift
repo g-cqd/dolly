@@ -275,10 +275,14 @@ public struct Analyzer: Sendable {
     // design: generated files are left out of the corpus — unless
     // `--include generated` asks for them checked like any other.
     let regionSelection = self.regionSelection
-    let prepared =
-      regionSelection.isIncluded(.generated)
-      ? allPrepared : allPrepared.filter { !$0.context.isGenerated }
-    let generatedCount = allPrepared.count - prepared.count
+    let generatedDropped =
+      regionSelection.isIncluded(.generated) ? 0 : allPrepared.count(where: \.context.isGenerated)
+    let prepared = allPrepared.filter { file in
+      if regionSelection.isExcluded(file.context.region) { return false }
+      if file.context.isGenerated && !regionSelection.isIncluded(.generated) { return false }
+      return true
+    }
+    let generatedCount = generatedDropped
     var previewGroupCount = 0
     defer {
       report.contextNote = ProjectWeighting.note(
