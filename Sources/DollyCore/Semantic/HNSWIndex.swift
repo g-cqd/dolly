@@ -256,7 +256,8 @@ struct HNSWIndex<Identifier: Hashable & Sendable>: Sendable {
 
   private func searchLayer(query: [Float], entry: Int, ef: Int, layer: Int) -> [CandidateNode] {
     let entryDist = HNSWVectorMath.cosineDistanceNormalized(query, points[entry].vector)
-    var visited: Set<Int> = [entry]
+    var visited = [Bool](repeating: false, count: points.count)
+    visited[entry] = true
 
     var frontier = MinPriorityQueue<Float, Int>()
     frontier.push(priority: entryDist, value: entry)
@@ -269,8 +270,8 @@ struct HNSWIndex<Identifier: Hashable & Sendable>: Sendable {
         break
       }
       let neighbors = layers[layer][current] ?? []
-      for neighbor in neighbors where !visited.contains(neighbor) {
-        visited.insert(neighbor)
+      for neighbor in neighbors where !visited[neighbor] {
+        visited[neighbor] = true
         let d = HNSWVectorMath.cosineDistanceNormalized(query, points[neighbor].vector)
         if results.count < ef || d < (results.worstDistance ?? .greatestFiniteMagnitude) {
           frontier.push(priority: d, value: neighbor)
@@ -281,8 +282,44 @@ struct HNSWIndex<Identifier: Hashable & Sendable>: Sendable {
     return results.entries.map { CandidateNode(index: $0.index, distance: $0.distance) }
   }
 
+  /// Malkov & Yashunin (2016) Algorithm 4 (`SELECT-NEIGHBORS-HEURISTIC`, `keepPrunedConnections = true`):
+  /// prefers diverse neighbors `e` closer to the query than to any already-selected neighbor `r`
+  /// (relative-neighborhood / RNG diversity pruning), preserving inter-cluster bridges on clustered embeddings,
+  /// then backfills remaining slots up to `m` from pruned candidates in ascending distance order.
   private func selectNeighborsHeuristic(candidates: [CandidateNode], m: Int) -> [Int] {
-    candidates.sorted { $0.distance < $1.distance }.prefix(m).map(\.index)
+    guard candidates.count > m else {
+      return candidates.sorted { ($0.distance, $0.index) < ($1.distance, $1.index) }.map(\.index)
+    }
+    let ordered = candidates.sorted { ($0.distance, $0.index) < ($1.distance, $1.index) }
+    var selected: [Int] = []
+    selected.reserveCapacity(m)
+    var discarded: [Int] = []
+
+    for candidate in ordered {
+      if selected.count >= m { break }
+      let candVec = points[candidate.index].vector
+      var closerToSelected = false
+      for existing in selected {
+        let interDist = HNSWVectorMath.cosineDistanceNormalized(candVec, points[existing].vector)
+        if interDist < candidate.distance {
+          closerToSelected = true
+          break
+        }
+      }
+      if !closerToSelected {
+        selected.append(candidate.index)
+      } else {
+        discarded.append(candidate.index)
+      }
+    }
+    // `keepPrunedConnections = true`: fill up to `m` with closest pruned candidates if diversity left room.
+    if selected.count < m {
+      for fallback in discarded {
+        selected.append(fallback)
+        if selected.count >= m { break }
+      }
+    }
+    return selected
   }
 
   private mutating func connect(_ from: Int, _ to: Int, atLayer layer: Int, mMax: Int) {
@@ -294,10 +331,13 @@ struct HNSWIndex<Identifier: Hashable & Sendable>: Sendable {
 
     if current.count > mMax {
       let fromVec = points[from].vector
-      let ranked = current.map { neighbor -> (Int, Float) in
-        (neighbor, HNSWVectorMath.cosineDistanceNormalized(fromVec, points[neighbor].vector))
-      }.sorted { $0.1 < $1.1 }
-      current = ranked.prefix(mMax).map(\.0)
+      let candidates = current.map { neighbor in
+        CandidateNode(
+          index: neighbor,
+          distance: HNSWVectorMath.cosineDistanceNormalized(fromVec, points[neighbor].vector)
+        )
+      }
+      current = selectNeighborsHeuristic(candidates: candidates, m: mMax)
     }
     layers[layer][from] = current
   }
