@@ -58,33 +58,3 @@ extension Sequence {
     return result
   }
 }
-
-/// FIFO queue with amortized O(1) `popFirst` — an array plus a head index,
-/// compacted when the dead prefix dominates. Replaces
-/// `swift-collections.Deque` for BFS worklists.
-struct ArrayQueue<Element> {
-  private var storage: [Element]
-  private var head = 0
-
-  init(_ elements: [Element] = []) {
-    storage = elements
-  }
-
-  var isEmpty: Bool { head >= storage.count }
-
-  mutating func append(_ element: Element) {
-    storage.append(element)
-  }
-
-  mutating func popFirst() -> Element? {
-    guard head < storage.count else { return nil }
-    let element = storage[head]
-    head += 1
-    // Compact once the consumed prefix is most of the buffer.
-    if head > 64, head * 2 > storage.count {
-      storage.removeFirst(head)
-      head = 0
-    }
-    return element
-  }
-}
