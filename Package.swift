@@ -21,13 +21,13 @@ let package = Package(
   dependencies: [
     .package(url: "https://github.com/swiftlang/swift-syntax.git", exact: "604.0.0"),
     .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2"),
-    .package(url: "https://github.com/apple/swift-system.git", exact: "1.8.1"),
+    .package(url: "https://github.com/apple/swift-system.git", exact: "1.9.0"),
     .package(
       url: "https://github.com/Aemi-Studio/aemi.git",
       revision: "7aca98cb8cccc833cbfd19f0fee50d29c69df163"),
     .package(
       url: "https://github.com/g-cqd/analyzerkit.git",
-      revision: "d59eed1cd23516b057f7e88fb1966befd26df7be"
+      revision: "7089a3e113b77f35d9c8f9783e2a4452f0e22275"
     ),
     .package(
       url: "https://github.com/g-cqd/AemiProtobuf.git",
