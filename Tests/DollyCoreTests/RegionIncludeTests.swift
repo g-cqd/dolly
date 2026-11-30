@@ -179,13 +179,13 @@ import Testing
       "import Testing\n\(body)\n\(body.replacingOccurrences(of: "duplicatedHelper", with: "duplicatedHelper2"))\n"
       .write(to: file, atomically: true, encoding: .utf8)
 
-    let defaultReport = try await Analyzer(configuration: Configuration()).analyze(paths: [
+    let defaultReport = try await Analyzer(configuration: Configuration()).analyze(files: [
       file.path
     ])
     #expect(!defaultReport.findings.isEmpty)
 
     let excludedConfig = Configuration(excludeRegions: "test")
-    let excludedReport = try await Analyzer(configuration: excludedConfig).analyze(paths: [
+    let excludedReport = try await Analyzer(configuration: excludedConfig).analyze(files: [
       file.path
     ])
     #expect(excludedReport.findings.isEmpty)
