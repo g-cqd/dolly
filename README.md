@@ -63,7 +63,7 @@ configuration, CI, reports, semantic clones.
 
 dolly is one of a family of analyzers with the same options and reports:
 [arcleak](https://github.com/g-cqd/arcleak) (leaks), [deadwood](https://github.com/g-cqd/deadwood) (unused code),
-[fcheck](https://github.com/g-cqd/fcheck) and [modeler](https://github.com/g-cqd/modeler).
+and [fcheck](https://github.com/g-cqd/fcheck) (models and proof citations).
 
 [MIT](LICENSE)
 
