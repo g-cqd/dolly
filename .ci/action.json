@@ -57,6 +57,12 @@
         ".ci/action.json"
       ],
       "os": "linux"
+    },
+    {
+      "id": "determinism",
+      "run": "swift build --product dolly && Scripts/determinism.sh \"$(swift build --show-bin-path)/dolly\" Sources",
+      "after": "linux-debug",
+      "title": "Quality · Determinism"
     }
   ],
   "localChecks": [
