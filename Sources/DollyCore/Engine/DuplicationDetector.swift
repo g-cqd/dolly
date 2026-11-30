@@ -1,3 +1,5 @@
+internal import ControlFlow
+
 //  DuplicationDetector.swift
 //  dolly — lifted from SwiftStaticAnalysis (MIT)
 //

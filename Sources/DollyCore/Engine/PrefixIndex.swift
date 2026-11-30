@@ -1,3 +1,5 @@
+internal import ControlFlow
+
 //  PrefixIndex.swift
 //  dolly
 //

@@ -1,3 +1,6 @@
+internal import AemiKernel
+internal import ControlFlow
+
 //  StructuralCloneDetector.swift
 //  dolly
 //
@@ -182,7 +185,7 @@ struct StructuralCloneDetector: Sendable {
     }
 
     // Group related clones using connected components
-    return await groupClones(clonePairs, maxDocId: documentId - 1)
+    return groupClones(clonePairs, maxDocId: documentId - 1)
   }
 
   /// Verify one candidate pair: same-file overlap skip, exact-Jaccard
@@ -252,7 +255,8 @@ struct StructuralCloneDetector: Sendable {
     return max(sequences.count, totalTokens / minimumTokens)
   }
 
-  /// Group clone pairs into clone groups using connected components.
+  /// Group clone pairs into clone groups using connected components (`AemiKernel.DisjointSetUnion`,
+  /// O(E · α(V)) with path halving and union by rank).
   ///
   /// - Parameters:
   ///   - pairs: Verified clone pairs.
@@ -261,30 +265,34 @@ struct StructuralCloneDetector: Sendable {
   private func groupClones(
     _ pairs: [ClonePairInfo],
     maxDocId: Int
-  ) async -> [CloneGroup] {
+  ) -> [CloneGroup] {
     guard !pairs.isEmpty else { return [] }
 
     // Build document info for conversion
     var documentInfo: [Int: DocumentLocationInfo] = [:]
+    documentInfo.reserveCapacity(pairs.count * 2)
     for pair in pairs {
       documentInfo[pair.doc1.id] = DocumentLocationInfo(document: pair.doc1)
       documentInfo[pair.doc2.id] = DocumentLocationInfo(document: pair.doc2)
     }
 
-    // Build dense graph from pairs
-    let graph = CloneSimilarityGraph(pairs: pairs, maxDocId: maxDocId)
+    let nodeCount = maxDocId + 1
+    var dsu = DisjointSets(count: nodeCount)
+    for pair in pairs {
+      let a = pair.doc1.id
+      let b = pair.doc2.id
+      guard a >= 0, a < nodeCount, b >= 0, b < nodeCount, a != b else { continue }
+      dsu.union(a, b)
+    }
 
-    // Find connected components (parallel BFS above the size threshold)
-    let config = ParallelConnectedComponents.Configuration(
-      minParallelSize: parallelConfig.minParallelDocuments,
-      maxConcurrency: parallelConfig.maxConcurrency
-    )
-    let groups = await ParallelConnectedComponents.findComponents(
-      graph: graph,
-      configuration: config
-    )
+    var buckets: [Int: [Int]] = [:]
+    for docId in documentInfo.keys.sorted() where docId >= 0 && docId < nodeCount {
+      buckets[dsu.find(docId), default: []].append(docId)
+    }
+    let groups = buckets.values
+      .filter { $0.count >= 2 }
+      .sorted { ($0.first ?? 0) < ($1.first ?? 0) }
 
-    // Convert to CloneGroups
     return convertToCloneGroups(groups, documentInfo: documentInfo, pairs: pairs)
   }
 

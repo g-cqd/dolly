@@ -216,7 +216,10 @@ struct HNSWIndex<Identifier: Hashable & Sendable>: Sendable {
   }
 
   var points: [Point] = []
-  var layers: [[Int: [Int]]] = []
+  /// Layer 0 holds every inserted node (`layer0[nodeIndex]`), eliminating dictionary hashing on the hottest search path.
+  var layer0: [[Int]] = []
+  /// Upper layers (`layer >= 1`, indexed as `upperLayers[layer - 1]`) are sparse (~1/M^layer nodes).
+  var upperLayers: [[Int: [Int]]] = []
   var entryPoint: Int?
   var prng: SeededPRNG
 
@@ -229,9 +232,20 @@ struct HNSWIndex<Identifier: Hashable & Sendable>: Sendable {
   }
 
   private mutating func ensureLayerCapacity(upTo layer: Int) {
-    while layers.count <= layer {
-      layers.append([:])
+    while layer0.count < points.count {
+      layer0.append([])
     }
+    while upperLayers.count < layer {
+      upperLayers.append([:])
+    }
+  }
+
+  @inline(__always)
+  private func neighbors(of node: Int, atLayer layer: Int) -> [Int] {
+    if layer == 0 {
+      return layer0[node]
+    }
+    return upperLayers[layer - 1][node] ?? []
   }
 
   private func greedyClosest(to query: [Float], entry: Int, layer: Int) -> Int {
@@ -241,8 +255,7 @@ struct HNSWIndex<Identifier: Hashable & Sendable>: Sendable {
 
     while improved {
       improved = false
-      let neighbors = layers[layer][current] ?? []
-      for neighbor in neighbors {
+      for neighbor in neighbors(of: current, atLayer: layer) {
         let d = HNSWVectorMath.cosineDistanceNormalized(query, points[neighbor].vector)
         if d < currentDistance {
           currentDistance = d
@@ -269,8 +282,7 @@ struct HNSWIndex<Identifier: Hashable & Sendable>: Sendable {
       if let worstBest = results.worstDistance, frontierDistance > worstBest {
         break
       }
-      let neighbors = layers[layer][current] ?? []
-      for neighbor in neighbors where !visited[neighbor] {
+      for neighbor in neighbors(of: current, atLayer: layer) where !visited[neighbor] {
         visited[neighbor] = true
         let d = HNSWVectorMath.cosineDistanceNormalized(query, points[neighbor].vector)
         if results.count < ef || d < (results.worstDistance ?? .greatestFiniteMagnitude) {
@@ -324,7 +336,7 @@ struct HNSWIndex<Identifier: Hashable & Sendable>: Sendable {
 
   private mutating func connect(_ from: Int, _ to: Int, atLayer layer: Int, mMax: Int) {
     guard from != to else { return }
-    var current = layers[layer][from] ?? []
+    var current = neighbors(of: from, atLayer: layer)
     if !current.contains(to) {
       current.append(to)
     }
@@ -339,7 +351,11 @@ struct HNSWIndex<Identifier: Hashable & Sendable>: Sendable {
       }
       current = selectNeighborsHeuristic(candidates: candidates, m: mMax)
     }
-    layers[layer][from] = current
+    if layer == 0 {
+      layer0[from] = current
+    } else {
+      upperLayers[layer - 1][from] = current
+    }
   }
 }
 
