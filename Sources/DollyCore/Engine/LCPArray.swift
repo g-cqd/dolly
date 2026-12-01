@@ -34,13 +34,17 @@ struct LCPArray<Index: SuffixArrayIndex>: Sendable {
 
 // MARK: - LCPArrayBuilder
 
-/// Builder for LCP arrays using Kasai's algorithm.
+/// Builder for LCP arrays using the **Kärkkäinen–Manzini–Puglisi Φ-PLCP** algorithm (CPM 2009).
 ///
-/// Kasai's algorithm computes the LCP array in O(n) time by exploiting
-/// the property that LCP values decrease by at most 1 when moving to
-/// the next suffix in text order.
+/// Replaces Kasai's random-access `rank[i]` + `sa[r - 1]` + `lcp[r]` indirect writes with:
+/// 1. `phi[sa[i]] = sa[i - 1]` (predecessor in suffix-array order),
+/// 2. Sequential scan over `i = 0..<n` writing `plcp[i]` sequentially (no `rank` array, sequential writes!),
+/// 3. Final permutation `lcp[i] = plcp[sa[i]]` sequentially along `sa`.
+///
+/// Strictly O(n) time, identical output to Kasai's algorithm, with significantly fewer cache misses on large
+/// multi-million-token streams.
 enum LCPArrayBuilder {
-  /// Build LCP array using Kasai's algorithm.
+  /// Build LCP array using the Kärkkäinen–Manzini–Puglisi Φ-PLCP algorithm.
   static func build<Index: SuffixArrayIndex>(
     suffixArray: SuffixArray<Index>,
     tokens: [Index]
@@ -51,38 +55,34 @@ enum LCPArrayBuilder {
 
     let sa = suffixArray.array
 
-    // Build inverse suffix array (rank array)
-    // rank[i] = position of suffix starting at i in the sorted suffix array
-    var rank = [Index](repeating: 0, count: n)
-    for i in 0..<n {
-      rank[Int(sa[i])] = Index(i)
+    // 1. Build Φ array: phi[sa[i]] = sa[i - 1] (and phi[sa[0]] = -1).
+    var phi = [Index](repeating: -1, count: n)
+    for i in 1..<n {
+      phi[Int(sa[i])] = sa[i - 1]
     }
 
-    // Build LCP array using Kasai's algorithm
-    var lcp = [Index](repeating: 0, count: n)
-    var h = 0  // Current LCP length
-
+    // 2. Compute Permuted LCP (PLCP) sequentially in text order `0..<n`.
+    var plcp = [Index](repeating: 0, count: n)
+    var h = 0
     for i in 0..<n {
-      let r = Int(rank[i])  // Position of suffix[i] in SA
-
-      if r > 0 {
-        // Get the suffix that comes just before in sorted order
-        let j = Int(sa[r - 1])
-
-        // Compare suffix[i] and suffix[j] starting from position h
-        while i + h < n, j + h < n, tokens[i + h] == tokens[j + h] {
-          h += 1
-        }
-
-        lcp[r] = Index(h)
-
-        // Key insight: LCP can decrease by at most 1
-        if h > 0 {
-          h -= 1
-        }
+      let prev = Int(phi[i])
+      if prev < 0 {
+        plcp[i] = 0
+        h = 0
+        continue
       }
+      while i + h < n, prev + h < n, tokens[i + h] == tokens[prev + h] {
+        h += 1
+      }
+      plcp[i] = Index(h)
+      if h > 0 { h -= 1 }
     }
 
+    // 3. Permute back into SA order sequentially: lcp[i] = plcp[sa[i]].
+    var lcp = [Index](repeating: 0, count: n)
+    for i in 0..<n {
+      lcp[i] = plcp[Int(sa[i])]
+    }
     return lcp
   }
 }

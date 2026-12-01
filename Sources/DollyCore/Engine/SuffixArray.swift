@@ -87,11 +87,39 @@ enum SuffixArrayBuilder {
 
 // MARK: - SAIS
 
+/// Compact 1-bit-per-suffix array for SA-IS `S`/`L` classification (8× smaller than `[Bool]`,
+/// keeping the entire type bitmap in L1/L2 cache during induced sorting).
+private struct TypeBitVector {
+  let count: Int
+  var words: [UInt64]
+
+  init(count: Int) {
+    self.count = count
+    self.words = [UInt64](repeating: 0, count: (count + 63) >> 6)
+  }
+
+  @inline(__always)
+  func isS(_ index: Int) -> Bool {
+    (words[index >> 6] & (1 &<< UInt64(index & 63))) != 0
+  }
+
+  @inline(__always)
+  mutating func setS(_ index: Int) {
+    words[index >> 6] |= (1 &<< UInt64(index & 63))
+  }
+
+  @inline(__always)
+  func isLMS(_ index: Int) -> Bool {
+    index > 0 && isS(index) && !isS(index - 1)
+  }
+}
+
 /// Implementation of the SA-IS (Suffix Array Induced Sorting) algorithm.
 /// Achieves O(n) time complexity for suffix array construction.
 ///
-/// The working suffix array is reused across induction passes, and one bucket
-/// cursor is shared across recursion levels.
+/// The working suffix array is reused across induction passes, `S`/`L` types
+/// are bit-packed (8× smaller memory footprint), and one bucket cursor is
+/// shared across recursion levels.
 enum SAIS {
   // MARK: Internal
 
@@ -200,7 +228,7 @@ enum SAIS {
   private static func placeAndInduce<Index: SuffixArrayIndex>(
     into sa: inout [Index],
     text: [Index],
-    types: [Bool],
+    types: TypeBitVector,
     lmsPositions: [Index],
     orderedBy reducedSA: [Index]?,
     bucketHeads: [Int],
@@ -223,26 +251,30 @@ enum SAIS {
 
   // MARK: Private
 
-  /// Classify each suffix as S-type (`true`) or L-type (`false`).
-  private static func classifyTypes<Index: SuffixArrayIndex>(_ text: [Index]) -> [Bool] {
+  /// Classify each suffix as S-type (`true`) or L-type (`false`) in a 1-bit-per-position bitvector.
+  private static func classifyTypes<Index: SuffixArrayIndex>(_ text: [Index]) -> TypeBitVector {
     let n = text.count
-    var types = [Bool](repeating: false, count: n)
-    types[n - 1] = true  // Last suffix is always S-type (sentinel)
+    var types = TypeBitVector(count: n)
+    types.setS(n - 1)  // Last suffix is always S-type (sentinel)
+    var nextIsS = true
 
     for i in stride(from: n - 2, through: 0, by: -1) {
-      if text[i] < text[i + 1] {
-        types[i] = true
-      } else if text[i] == text[i + 1], types[i + 1] {
-        types[i] = true
+      let cur = text[i]
+      let nxt = text[i + 1]
+      if cur < nxt || (cur == nxt && nextIsS) {
+        types.setS(i)
+        nextIsS = true
+      } else {
+        nextIsS = false
       }
     }
     return types
   }
 
   /// Find LMS (Leftmost S-type) positions.
-  private static func findLMSPositions<Index: SuffixArrayIndex>(_ types: [Bool]) -> [Index] {
+  private static func findLMSPositions<Index: SuffixArrayIndex>(_ types: TypeBitVector) -> [Index] {
     var positions: [Index] = []
-    for i in 1..<types.count where types[i] && !types[i - 1] {
+    for i in 1..<types.count where types.isLMS(i) {
       positions.append(Index(i))
     }
     return positions
@@ -291,10 +323,10 @@ enum SAIS {
   private static func inducedSortLType<Index: SuffixArrayIndex>(
     sa: inout [Index],
     text: [Index],
-    types: [Bool],
+    types: TypeBitVector,
     bucketCursor: inout [Int]
   ) {
-    for i in 0..<sa.count where sa[i] > 0 && !types[Int(sa[i]) - 1] {
+    for i in 0..<sa.count where sa[i] > 0 && !types.isS(Int(sa[i]) - 1) {
       let j = sa[i] - 1
       let c = Int(text[Int(j)])
       sa[bucketCursor[c]] = j
@@ -306,11 +338,11 @@ enum SAIS {
   private static func inducedSortSType<Index: SuffixArrayIndex>(
     sa: inout [Index],
     text: [Index],
-    types: [Bool],
+    types: TypeBitVector,
     bucketCursor: inout [Int]
   ) {
     for i in stride(from: sa.count - 1, through: 0, by: -1)
-    where sa[i] > 0 && types[Int(sa[i]) - 1] {
+    where sa[i] > 0 && types.isS(Int(sa[i]) - 1) {
       let j = sa[i] - 1
       let c = Int(text[Int(j)])
       sa[bucketCursor[c]] = j
@@ -322,7 +354,7 @@ enum SAIS {
   private static func assignLMSNames<Index: SuffixArrayIndex>(
     sa: [Index],
     text: [Index],
-    types: [Bool]
+    types: TypeBitVector
   ) -> (names: [Index], maxName: Int) {
     let n = text.count
     var lmsNames = [Index](repeating: -1, count: n)
@@ -331,7 +363,7 @@ enum SAIS {
 
     for i in 0..<n {
       let pos = Int(sa[i])
-      guard pos > 0, types[pos], !types[pos - 1] else { continue }
+      guard types.isLMS(pos) else { continue }
 
       if prevLMS >= 0, !lmsSubstringsEqual(text: text, types: types, i: prevLMS, j: pos) {
         name += 1
@@ -351,7 +383,7 @@ enum SAIS {
   /// Check if two LMS substrings are equal.
   private static func lmsSubstringsEqual<Index: SuffixArrayIndex>(
     text: [Index],
-    types: [Bool],
+    types: TypeBitVector,
     i: Int,
     j: Int
   ) -> Bool {
@@ -363,7 +395,7 @@ enum SAIS {
       if text[pi] != text[pj] {
         return false
       }
-      if types[pi] != types[pj] {
+      if types.isS(pi) != types.isS(pj) {
         return false
       }
 
@@ -375,8 +407,8 @@ enum SAIS {
       }
 
       // Check if we've reached the end of both LMS substrings
-      let endI = pi > 0 && types[pi] && !types[pi - 1]
-      let endJ = pj > 0 && types[pj] && !types[pj - 1]
+      let endI = types.isLMS(pi)
+      let endJ = types.isLMS(pj)
 
       if endI, endJ {
         return true

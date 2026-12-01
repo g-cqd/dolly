@@ -88,17 +88,28 @@ struct PrefixIndexCandidateGenerator: Sendable {
       }
     }
 
-    // Features per document, rarest first; ties broken by value so the
-    // order (and therefore the candidate set) is fully deterministic.
-    // Frequencies are paired up front so the sort comparator touches no
-    // dictionary.
-    let sortedFeatures: [[UInt64]] = documents.map { document in
-      var pairs = document.shingleHashes.map { (frequency: frequency[$0] ?? 0, feature: $0) }
-      pairs.sort { lhs, rhs in
-        lhs.frequency != rhs.frequency
-          ? lhs.frequency < rhs.frequency : lhs.feature < rhs.feature
+    // Assign each unique feature a dense global rank `0..<uniqueFeatures` ordered by
+    // `(frequency ASC, feature ASC)`. Dense ranks let PPJoin+ perform O(log n) binary-search
+    // suffix filtering directly on integer slices with zero dictionary lookups!
+    var orderedUnique = frequency.map { (frequency: $0.value, feature: $0.key) }
+    orderedUnique.sort { lhs, rhs in
+      lhs.frequency != rhs.frequency ? lhs.frequency < rhs.frequency : lhs.feature < rhs.feature
+    }
+    var rankOfFeature: [UInt64: UInt32] = [:]
+    rankOfFeature.reserveCapacity(orderedUnique.count)
+    for (idx, item) in orderedUnique.enumerated() {
+      rankOfFeature[item.feature] = UInt32(idx)
+    }
+
+    // Features per document as ascending dense global ranks (rarest first, deterministic).
+    let sortedFeatures: [[UInt32]] = documents.map { document in
+      var ranks: [UInt32] = []
+      ranks.reserveCapacity(document.shingleHashes.count)
+      for feature in document.shingleHashes {
+        if let rank = rankOfFeature[feature] { ranks.append(rank) }
       }
-      return pairs.map(\.feature)
+      ranks.sort()
+      return ranks
     }
 
     // Compact per-document metadata so eligibility checks in the probe
@@ -124,50 +135,47 @@ struct PrefixIndexCandidateGenerator: Sendable {
       )
     }
 
-    // Phase 1: serial CSR index over PREFIX features — one contiguous
-    // postings array plus feature -> range, instead of a dict of arrays.
-    // Postings are appended in ascending document order, so probes can
-    // stop at the first posting >= their own document index.
+    // Phase 1: serial CSR index over PREFIX features indexed directly by dense feature rank
+    // (`featureStarts[rank]..<featureEnds[rank]`) — flat array indexing instead of dictionary probes!
+    let featureCount = orderedUnique.count
     var prefixLengths = [Int](repeating: 0, count: documents.count)
-    var featureCounts: [UInt64: Int] = [:]
+    var featureCounts = [Int](repeating: 0, count: featureCount)
     for (documentIndex, features) in sortedFeatures.enumerated() {
       let size = features.count
       guard size > 0 else { continue }
       let prefixLength = min(size - requiredOverlap(ofSize: size) + 1, size)
       prefixLengths[documentIndex] = prefixLength
       for position in 0..<prefixLength {
-        featureCounts[features[position], default: 0] += 1
+        featureCounts[Int(features[position])] += 1
       }
     }
 
-    var featureRanges: [UInt64: Range<Int>] = [:]
-    featureRanges.reserveCapacity(featureCounts.count)
+    var featureStarts = [Int](repeating: 0, count: featureCount + 1)
     var offset = 0
-    for (feature, count) in featureCounts {
-      featureRanges[feature] = offset..<offset
-      offset += count
+    for r in 0..<featureCount {
+      featureStarts[r] = offset
+      offset += featureCounts[r]
     }
+    featureStarts[featureCount] = offset
+
+    var writeCursor = featureStarts
     var postings = [Posting](repeating: Posting(document: 0, position: 0), count: offset)
     for (documentIndex, features) in sortedFeatures.enumerated() {
       for position in 0..<prefixLengths[documentIndex] {
-        let feature = features[position]
-        let range = featureRanges[feature]!
-        postings[range.upperBound] =
-          Posting(document: Int32(documentIndex), position: Int32(position))
-        featureRanges[feature] = range.lowerBound..<(range.upperBound + 1)
+        let r = Int(features[position])
+        let slot = writeCursor[r]
+        postings[slot] = Posting(document: Int32(documentIndex), position: Int32(position))
+        writeCursor[r] = slot + 1
       }
     }
 
-    // Phase 2: parallel probes. Each document only pairs with smaller
-    // indices, which reproduces the sequential formulation exactly. Each
-    // chunk task reuses one flat match array (touched-list reset) so the
-    // hot loop performs no dictionary or allocation work.
+    // Phase 2: parallel probes with PPJoin+ binary-search suffix filtering (Xiao et al., WWW 2008 / TODS 2011).
     let probeChunks = chunkedRanges(
       totalCount: documents.count,
       chunkSize: max(64, documents.count / (maxConcurrency * 8))
     )
     let frozenPostings = postings
-    let frozenRanges = featureRanges
+    let frozenStarts = featureStarts
     let frozenFeatures = sortedFeatures
     let frozenPrefixLengths = prefixLengths
     let frozenMetadata = metadata
@@ -179,6 +187,9 @@ struct PrefixIndexCandidateGenerator: Sendable {
       var pairs: [DocumentPair] = []
       // 0 = untouched, -1 = dead, > 0 = running match count.
       var matches = [Int32](repeating: 0, count: documents.count)
+      // Last matched positions `(posOwn, posPartner)` so PPJoin+ suffix filter starts right after the prefix match.
+      var lastOwnPos = [Int32](repeating: 0, count: documents.count)
+      var lastPartnerPos = [Int32](repeating: 0, count: documents.count)
       var touched: [Int] = []
       for documentIndex in chunk {
         probe(
@@ -187,9 +198,11 @@ struct PrefixIndexCandidateGenerator: Sendable {
           prefixLengths: frozenPrefixLengths,
           metadata: frozenMetadata,
           postings: frozenPostings,
-          featureRanges: frozenRanges,
+          featureStarts: frozenStarts,
           documents: documents,
           matches: &matches,
+          lastOwnPos: &lastOwnPos,
+          lastPartnerPos: &lastPartnerPos,
           touched: &touched,
           into: &pairs
         )
@@ -207,17 +220,18 @@ struct PrefixIndexCandidateGenerator: Sendable {
   // MARK: Private
 
   /// Probe one document's prefix against the index, appending surviving
-  /// candidate pairs. `matches` must be all zeros on entry; the touched
-  /// list restores it before returning.
+  /// candidate pairs after positional AND PPJoin+ binary-search suffix filtering.
   private func probe(
     documentIndex: Int,
-    features: [[UInt64]],
+    features: [[UInt32]],
     prefixLengths: [Int],
     metadata: [(size: Int32, file: Int32, startLine: Int32, endLine: Int32)],
     postings: [Posting],
-    featureRanges: [UInt64: Range<Int>],
+    featureStarts: [Int],
     documents: [ShingledDocument],
     matches: inout [Int32],
+    lastOwnPos: inout [Int32],
+    lastPartnerPos: inout [Int32],
     touched: inout [Int],
     into pairs: inout [DocumentPair]
   ) {
@@ -235,15 +249,17 @@ struct PrefixIndexCandidateGenerator: Sendable {
     }
 
     for position in 0..<prefixLengths[documentIndex] {
-      guard let range = featureRanges[documentFeatures[position]] else { continue }
-      for posting in postings[range] {
+      let rank = Int(documentFeatures[position])
+      let start = featureStarts[rank]
+      let end = featureStarts[rank + 1]
+      if start == end { continue }
+      for slot in start..<end {
+        let posting = postings[slot]
         // Postings are in ascending document order.
         if posting.document >= cutoff { break }
 
         let partnerIndex = Int(posting.document)
         let partner = metadata[partnerIndex]
-        // Size filter and the same-file overlapping-window exclusion —
-        // integer reads only.
         if !sizesEligible(size, Int(partner.size))
           || (partner.file == own.file
             && partner.startLine <= own.endLine
@@ -257,19 +273,96 @@ struct PrefixIndexCandidateGenerator: Sendable {
         if current == 0 { touched.append(partnerIndex) }
 
         let updated = current + 1
-        // Position filter: matches so far plus everything that could
-        // still match (the shorter remaining tail) bounds the overlap.
         let upperBound =
           Int(updated) + min(size - position - 1, Int(partner.size) - Int(posting.position) - 1)
-        matches[partnerIndex] = upperBound < requiredOverlap(size, Int(partner.size)) ? -1 : updated
+        if upperBound < requiredOverlap(size, Int(partner.size)) {
+          matches[partnerIndex] = -1
+        } else {
+          matches[partnerIndex] = updated
+          lastOwnPos[partnerIndex] = Int32(position)
+          lastPartnerPos[partnerIndex] = posting.position
+        }
       }
     }
 
     for partner in touched where matches[partner] > 0 {
+      let partnerFeatures = features[partner]
+      let req = requiredOverlap(size, partnerFeatures.count)
+      let have = Int(matches[partner])
+      if have < req {
+        // PPJoin+ binary-search suffix filter (depth 2): upper-bound remaining suffix mismatches
+        // (`maxAllowedHamming = remX + remY - 2 * needed`) using recursive midpoint partitioning!
+        let xStart = Int(lastOwnPos[partner]) + 1
+        let yStart = Int(lastPartnerPos[partner]) + 1
+        let needed = req - have
+        let remX = size - xStart
+        let remY = partnerFeatures.count - yStart
+        if min(remX, remY) < needed { continue }
+        let maxHamming = remX + remY - 2 * needed
+        let minHamming = Self.suffixFilterHammingLowerBound(
+          documentFeatures, xLo: xStart, xHi: size,
+          partnerFeatures, yLo: yStart, yHi: partnerFeatures.count,
+          maxAllowed: maxHamming,
+          depth: 2
+        )
+        if minHamming > maxHamming { continue }
+      }
       pairs.append(
         DocumentPair(id1: documents[partner].id, id2: documents[documentIndex].id)
       )
     }
+  }
+
+  /// Exact PPJoin+ recursive midpoint suffix filter (Xiao et al., WWW 2008 / ACM TODS 2011):
+  /// returns a guaranteed **lower bound** on the symmetric-difference (Hamming distance) between
+  /// sorted slices `x[xLo..<xHi]` and `y[yLo..<yHi]`. Never overestimates, so zero false negatives!
+  private static func suffixFilterHammingLowerBound(
+    _ x: [UInt32], xLo: Int, xHi: Int,
+    _ y: [UInt32], yLo: Int, yHi: Int,
+    maxAllowed: Int,
+    depth: Int
+  ) -> Int {
+    let lx = xHi - xLo
+    let ly = yHi - yLo
+    let lenDiff = abs(lx - ly)
+    if depth == 0 || lx == 0 || ly == 0 || lenDiff > maxAllowed {
+      return lenDiff
+    }
+    // Pick midpoint of the longer slice and binary-search it in the other slice.
+    let midX = xLo + (lx >> 1)
+    let pivot = x[midX]
+    // Partition y into `< pivot` and `>= pivot`.
+    var lo = yLo
+    var hi = yHi
+    while lo < hi {
+      let m = lo + ((hi - lo) >> 1)
+      if y[m] < pivot { lo = m + 1 } else { hi = m }
+    }
+    let found = (lo < yHi && y[lo] == pivot)
+    // Left half: x[xLo..<midX] vs y[yLo..<lo]
+    // Right half: x[(midX+1)..<xHi] vs y[(found ? lo+1 : lo)..<yHi]
+    let yRightStart = found ? lo + 1 : lo
+    let pivotCost = found ? 0 : 1
+    let leftDiff = abs((midX - xLo) - (lo - yLo))
+    let rightDiff = abs((xHi - (midX + 1)) - (yHi - yRightStart))
+    let quickBound = pivotCost + leftDiff + rightDiff
+    if quickBound > maxAllowed { return quickBound }
+
+    let leftLB = suffixFilterHammingLowerBound(
+      x, xLo: xLo, xHi: midX,
+      y, yLo: yLo, yHi: lo,
+      maxAllowed: maxAllowed - pivotCost - rightDiff,
+      depth: depth - 1
+    )
+    if pivotCost + leftLB + rightDiff > maxAllowed { return pivotCost + leftLB + rightDiff }
+
+    let rightLB = suffixFilterHammingLowerBound(
+      x, xLo: midX + 1, xHi: xHi,
+      y, yLo: yRightStart, yHi: yHi,
+      maxAllowed: maxAllowed - pivotCost - leftLB,
+      depth: depth - 1
+    )
+    return pivotCost + leftLB + rightLB
   }
 
   /// ⌈θ·n⌉ with a conservative epsilon: floating error may only lower the
