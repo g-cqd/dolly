@@ -27,7 +27,7 @@ let package = Package(
       revision: "cc43d16f858ec46e56cebfdd16f782ba773577e6"),
     .package(
       url: "https://github.com/g-cqd/AnalyzerKit.git",
-      revision: "c7d6fe1eb04667bf0f82077a0aa5cb66089d71aa"
+      revision: "ea1323638e6440c9518464ea3b73859fea24b0e4"
     ),
     .package(
       url: "https://github.com/g-cqd/AemiProtobuf.git",

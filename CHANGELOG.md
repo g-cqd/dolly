@@ -3,6 +3,7 @@
 Release history for `dolly`. Each release has a structured note in [`release-notes/`](release-notes/),
 which is also the body of its GitHub release.
 
+- [`v0.15.1`](release-notes/v0.15.1.md) (2026-12-01) — Rebuild on `AnalyzerKit` v0.8.1 and the aligned Aemi ring (`Aemi` cc43d16, `AemiJSON` 6a621cb, `AemiProtobuf` 25b8feb).
 - [`v0.15.0`](release-notes/v0.15.0.md) (2026-12-01) — HNSW Algorithm 4 + flat `layer0` + SIMD `VectorMath`, `DisjointSets` clone grouping, `--exclude-regions`, full `AemiJSON`, `AnalyzerKit` v0.8.0.
 - [`v0.14.11`](release-notes/v0.14.11.md) (2026-11-29) — `--only` and `--only-from` go through analyzerkit's shared report scope; the documentation gains recipes, an options reference checked against `--help`, and privacy notes for the options that start other software.
 - [`v0.14.10`](release-notes/v0.14.10.md) (2026-11-28) — The SwiftPM artifact bundle now launches on every supported macOS: it carries `libswiftCompatibilitySpan.dylib` beside the executable, as the archive does.
