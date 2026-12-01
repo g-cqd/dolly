@@ -45,6 +45,8 @@ struct LCPArray<Index: SuffixArrayIndex>: Sendable {
 /// multi-million-token streams.
 enum LCPArrayBuilder {
   /// Build LCP array using the Kärkkäinen–Manzini–Puglisi Φ-PLCP algorithm.
+  @_specialize(where Index == Int32)
+  @_specialize(where Index == Int)
   static func build<Index: SuffixArrayIndex>(
     suffixArray: SuffixArray<Index>,
     tokens: [Index]

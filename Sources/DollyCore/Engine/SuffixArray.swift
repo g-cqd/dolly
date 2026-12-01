@@ -51,6 +51,8 @@ struct SuffixArray<Index: SuffixArrayIndex>: Sendable {
 /// Reference: Nong, Zhang, Chan - "Two Efficient Algorithms for Linear Time Suffix Array Construction" (2009)
 enum SuffixArrayBuilder {
   /// Build suffix array using SA-IS algorithm.
+  @_specialize(where Index == Int32)
+  @_specialize(where Index == Int)
   static func build<Index: SuffixArrayIndex>(_ input: inout [Index]) -> [Index] {
     let n = input.count
     guard n > 0 else { return [] }
@@ -129,6 +131,8 @@ enum SAIS {
   ///   - text: Input text as array of integers (must end with unique smallest character).
   ///   - alphabetSize: Size of the alphabet (max value + 1).
   /// - Returns: Suffix array.
+  @_specialize(where Index == Int32)
+  @_specialize(where Index == Int)
   static func build<Index: SuffixArrayIndex>(_ text: [Index], alphabetSize: Int) -> [Index] {
     var bucketCursor: [Int] = []
     return build(text, alphabetSize: alphabetSize, bucketCursor: &bucketCursor)
