@@ -3,6 +3,7 @@
 Release history for `dolly`. Each release has a structured note in [`release-notes/`](release-notes/),
 which is also the body of its GitHub release.
 
+- [`v0.15.3`](release-notes/v0.15.3.md) (2026-12-01) — Unifies L-type and S-type SA-IS `inducedSort` (0 dolly self-clones), refreshes `THIRD_PARTY_LICENSES.md`, and pins `AnalyzerKit` `v0.8.3`.
 - [`v0.15.2`](release-notes/v0.15.2.md) (2026-12-01) — PPJoin+ suffix filter, bit-packed SA-IS, Φ-PLCP + `@_specialize` (25× LCP / 10×+ SA-IS); `AnalyzerKit` `v0.8.2` (`87ebb49`).
 - [`v0.15.1`](release-notes/v0.15.1.md) (2026-12-01) — Rebuild on `AnalyzerKit` v0.8.1 and the aligned Aemi ring (`Aemi` cc43d16, `AemiJSON` 6a621cb, `AemiProtobuf` 25b8feb).
 - [`v0.15.0`](release-notes/v0.15.0.md) (2026-12-01) — HNSW Algorithm 4 + flat `layer0` + SIMD `VectorMath`, `DisjointSets` clone grouping, `--exclude-regions`, full `AemiJSON`, `AnalyzerKit` v0.8.0.
