@@ -248,9 +248,9 @@ enum SAIS {
       bucketCursor: &bucketCursor
     )
     for i in bucketHeads.indices { bucketCursor[i] = bucketHeads[i] }
-    inducedSortLType(sa: &sa, text: text, types: types, bucketCursor: &bucketCursor)
+    inducedSort(sa: &sa, text: text, types: types, bucketCursor: &bucketCursor, sType: false)
     for i in bucketTails.indices { bucketCursor[i] = bucketTails[i] }
-    inducedSortSType(sa: &sa, text: text, types: types, bucketCursor: &bucketCursor)
+    inducedSort(sa: &sa, text: text, types: types, bucketCursor: &bucketCursor, sType: true)
   }
 
   // MARK: Private
@@ -323,34 +323,25 @@ enum SAIS {
     }
   }
 
-  /// Induced sort L-type suffixes (left to right).
-  private static func inducedSortLType<Index: SuffixArrayIndex>(
+  /// Induced sort L-type (`sType == false`, left to right) or S-type (`sType == true`, right to left) suffixes.
+  private static func inducedSort<Index: SuffixArrayIndex>(
     sa: inout [Index],
     text: [Index],
     types: TypeBitVector,
-    bucketCursor: inout [Int]
+    bucketCursor: inout [Int],
+    sType: Bool
   ) {
-    for i in 0..<sa.count where sa[i] > 0 && !types.isS(Int(sa[i]) - 1) {
-      let j = sa[i] - 1
-      let c = Int(text[Int(j)])
-      sa[bucketCursor[c]] = j
-      bucketCursor[c] += 1
-    }
-  }
-
-  /// Induced sort S-type suffixes (right to left).
-  private static func inducedSortSType<Index: SuffixArrayIndex>(
-    sa: inout [Index],
-    text: [Index],
-    types: TypeBitVector,
-    bucketCursor: inout [Int]
-  ) {
-    for i in stride(from: sa.count - 1, through: 0, by: -1)
-    where sa[i] > 0 && types.isS(Int(sa[i]) - 1) {
-      let j = sa[i] - 1
-      let c = Int(text[Int(j)])
-      sa[bucketCursor[c]] = j
-      bucketCursor[c] -= 1
+    let step = sType ? -1 : 1
+    var i = sType ? sa.count - 1 : 0
+    while sType ? (i >= 0) : (i < sa.count) {
+      let entry = sa[i]
+      if entry > 0, types.isS(Int(entry) - 1) == sType {
+        let j = entry - 1
+        let c = Int(text[Int(j)])
+        sa[bucketCursor[c]] = j
+        bucketCursor[c] += step
+      }
+      i += step
     }
   }
 

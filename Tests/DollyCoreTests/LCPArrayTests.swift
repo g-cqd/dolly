@@ -42,7 +42,7 @@ struct LCPArrayTests {
     #expect(!groups.isEmpty)
     if let group = groups.first {
       #expect(group.length >= 3)
-      #expect(group.occurrences >= 2)
+      #expect(group.positions.count >= 2)
     }
   }
 
