@@ -215,7 +215,4 @@ struct RepeatGroup: Sendable {
 
   /// Length of the common repeated substring.
   let length: Int
-
-  /// Number of occurrences.
-  var occurrences: Int { positions.count }
 }
