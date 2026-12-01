@@ -27,7 +27,7 @@ let package = Package(
       revision: "3086356640a9d5128a5fb460058c84c8ef1e7530"),
     .package(
       url: "https://github.com/g-cqd/AnalyzerKit.git",
-      revision: "aee136848623449d931c378d15bd4c3e3f4ac161"
+      revision: "ee8877c32b6b4d0601f4b033c3f7c133228e179c"
     ),
     .package(
       url: "https://github.com/g-cqd/AemiProtobuf.git",
@@ -55,6 +55,8 @@ let package = Package(
         .product(name: "ControlFlow", package: "AnalyzerKit"),
         .product(name: "AemiProtobuf", package: "AemiProtobuf"),
         .product(name: "AemiProtobufCore", package: "AemiProtobuf"),
+
+        .product(name: "AemiJSON", package: "AemiJSON"),
       ],
       swiftSettings: strictSwiftSettings
     ),

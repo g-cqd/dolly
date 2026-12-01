@@ -1,3 +1,4 @@
+internal import AemiJSON
 public import AnalyzerConfiguration
 public import ProjectModel
 public import SourceCorpus
@@ -154,7 +155,7 @@ public struct Configuration: Sendable, Codable, Equatable {
   {
     var config: Configuration
     do {
-      config = try JSONDecoder().decode(Configuration.self, from: data)
+      config = try AemiJSON.JSONDecoder().decode(Configuration.self, from: [UInt8](data))
     } catch {
       throw .configurationInvalid(path: path, detail: String(describing: error))
     }

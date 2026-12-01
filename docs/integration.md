@@ -2,14 +2,14 @@
 
 Analyze the whole repository and scope the report to the change. A region is a clone because a match exists elsewhere, so
 analyzing only the changed files hides real clones and surfaces ones that belong elsewhere
-([why](https://github.com/g-cqd/analyzerkit/blob/main/docs/analyzer-contract.md#scoping-a-report-to-some-files)).
+([why](https://github.com/g-cqd/AnalyzerKit/blob/main/docs/analyzer-contract.md#scoping-a-report-to-some-files)).
 
 ```sh
 git diff --name-only origin/main... -- '*.swift' > changed.txt
 dolly analyze . --only-from changed.txt --baseline .dolly-baseline.json --strict
 ```
 
-For code scanning, add `--format sarif --relative-to .` and upload the result ([SARIF](https://github.com/g-cqd/analyzerkit/blob/main/docs/analyzer-contract.md#sarif)). A composite GitHub Action
+For code scanning, add `--format sarif --relative-to .` and upload the result ([SARIF](https://github.com/g-cqd/AnalyzerKit/blob/main/docs/analyzer-contract.md#sarif)). A composite GitHub Action
 (`action.yml`) builds dolly, analyzes, and uploads it.
 
 ## Only new findings

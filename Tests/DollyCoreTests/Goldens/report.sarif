@@ -1,5 +1,5 @@
 {
-  "$schema" : "https:\/\/json.schemastore.org\/sarif-2.1.0.json",
+  "$schema" : "https://json.schemastore.org/sarif-2.1.0.json",
   "runs" : [
     {
       "columnKind" : "utf16CodeUnits",
@@ -10,7 +10,7 @@
       ],
       "originalUriBaseIds" : {
         "SRCROOT" : {
-          "uri" : "file:\/\/\/SRCROOT\/"
+          "uri" : "file:///SRCROOT/"
         }
       },
       "results" : [
@@ -20,7 +20,7 @@
             {
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Clean\/PeriodicFunctionBody.swift",
+                  "uri" : "Fixtures/Clean/PeriodicFunctionBody.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -31,10 +31,10 @@
             }
           ],
           "message" : {
-            "text" : "2 duplicated regions of ~81 tokens (similarity 1.00) — duplicates: Fixtures\/Corpus\/StructuralPair\/A.swift:5"
+            "text" : "2 duplicated regions of ~81 tokens (similarity 1.00) — duplicates: Fixtures/Corpus/StructuralPair/A.swift:5"
           },
           "partialFingerprints" : {
-            "dolly\/v1" : "672bf868cfd07577"
+            "dolly/v1" : "672bf868cfd07577"
           },
           "relatedLocations" : [
             {
@@ -43,7 +43,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/A.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -61,7 +61,7 @@
             {
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Clean\/PeriodicFunctionBody.swift",
+                  "uri" : "Fixtures/Clean/PeriodicFunctionBody.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -72,10 +72,10 @@
             }
           ],
           "message" : {
-            "text" : "5 duplicated regions of ~57 tokens (similarity 1.00) — duplicates: Fixtures\/Corpus\/StructuralPair\/A.swift:6, Fixtures\/Corpus\/StructuralPair\/A.swift:14, Fixtures\/Corpus\/StructuralPair\/A.swift:22, Fixtures\/Corpus\/StructuralPair\/A.swift:30"
+            "text" : "5 duplicated regions of ~57 tokens (similarity 1.00) — duplicates: Fixtures/Corpus/StructuralPair/A.swift:6, Fixtures/Corpus/StructuralPair/A.swift:14, Fixtures/Corpus/StructuralPair/A.swift:22, Fixtures/Corpus/StructuralPair/A.swift:30"
           },
           "partialFingerprints" : {
-            "dolly\/v1" : "91aff5d0232ac913"
+            "dolly/v1" : "91aff5d0232ac913"
           },
           "relatedLocations" : [
             {
@@ -84,7 +84,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/A.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -99,7 +99,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/A.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -114,7 +114,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/A.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -129,7 +129,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/A.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -147,7 +147,7 @@
             {
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/CrossFileExact\/A.swift",
+                  "uri" : "Fixtures/Corpus/CrossFileExact/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -158,10 +158,10 @@
             }
           ],
           "message" : {
-            "text" : "2 duplicated regions of ~103 tokens (similarity 1.00) — duplicates: Fixtures\/Corpus\/CrossFileSuppressed\/A.swift:5"
+            "text" : "2 duplicated regions of ~103 tokens (similarity 1.00) — duplicates: Fixtures/Corpus/CrossFileSuppressed/A.swift:5"
           },
           "partialFingerprints" : {
-            "dolly\/v1" : "9982de023d8c01a6"
+            "dolly/v1" : "9982de023d8c01a6"
           },
           "relatedLocations" : [
             {
@@ -170,7 +170,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/CrossFileSuppressed\/A.swift",
+                  "uri" : "Fixtures/Corpus/CrossFileSuppressed/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -188,7 +188,7 @@
             {
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/CrossFileExact\/B.swift",
+                  "uri" : "Fixtures/Corpus/CrossFileExact/B.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -199,10 +199,10 @@
             }
           ],
           "message" : {
-            "text" : "2 duplicated regions of ~103 tokens (similarity 1.00) — duplicates: Fixtures\/Corpus\/CrossFileSuppressed\/B.swift:5"
+            "text" : "2 duplicated regions of ~103 tokens (similarity 1.00) — duplicates: Fixtures/Corpus/CrossFileSuppressed/B.swift:5"
           },
           "partialFingerprints" : {
-            "dolly\/v1" : "3b1127a8592454b7"
+            "dolly/v1" : "3b1127a8592454b7"
           },
           "relatedLocations" : [
             {
@@ -211,7 +211,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/CrossFileSuppressed\/B.swift",
+                  "uri" : "Fixtures/Corpus/CrossFileSuppressed/B.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -229,7 +229,7 @@
             {
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/A.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -240,10 +240,10 @@
             }
           ],
           "message" : {
-            "text" : "16 duplicated regions of ~50 tokens (similarity 0.86) — duplicates: Fixtures\/Corpus\/StructuralPair\/A.swift:10, Fixtures\/Corpus\/StructuralPair\/A.swift:13, Fixtures\/Corpus\/StructuralPair\/A.swift:17, Fixtures\/Corpus\/StructuralPair\/A.swift:26, Fixtures\/Corpus\/StructuralPair\/A.swift:29, Fixtures\/Corpus\/StructuralPair\/A.swift:32, Fixtures\/Corpus\/StructuralPair\/A.swift:35, Fixtures\/Corpus\/StructuralPair\/B.swift:7, Fixtures\/Corpus\/StructuralPair\/B.swift:10, Fixtures\/Corpus\/StructuralPair\/B.swift:13, Fixtures\/Corpus\/StructuralPair\/B.swift:17, Fixtures\/Corpus\/StructuralPair\/B.swift:26, Fixtures\/Corpus\/StructuralPair\/B.swift:29, Fixtures\/Corpus\/StructuralPair\/B.swift:32, Fixtures\/Corpus\/StructuralPair\/B.swift:35"
+            "text" : "16 duplicated regions of ~50 tokens (similarity 0.86) — duplicates: Fixtures/Corpus/StructuralPair/A.swift:10, Fixtures/Corpus/StructuralPair/A.swift:13, Fixtures/Corpus/StructuralPair/A.swift:17, Fixtures/Corpus/StructuralPair/A.swift:26, Fixtures/Corpus/StructuralPair/A.swift:29, Fixtures/Corpus/StructuralPair/A.swift:32, Fixtures/Corpus/StructuralPair/A.swift:35, Fixtures/Corpus/StructuralPair/B.swift:7, Fixtures/Corpus/StructuralPair/B.swift:10, Fixtures/Corpus/StructuralPair/B.swift:13, Fixtures/Corpus/StructuralPair/B.swift:17, Fixtures/Corpus/StructuralPair/B.swift:26, Fixtures/Corpus/StructuralPair/B.swift:29, Fixtures/Corpus/StructuralPair/B.swift:32, Fixtures/Corpus/StructuralPair/B.swift:35"
           },
           "partialFingerprints" : {
-            "dolly\/v1" : "e07b1f158365bb80"
+            "dolly/v1" : "e07b1f158365bb80"
           },
           "relatedLocations" : [
             {
@@ -252,7 +252,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/A.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -267,7 +267,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/A.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -282,7 +282,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/A.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -297,7 +297,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/A.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -312,7 +312,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/A.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -327,7 +327,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/A.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -342,7 +342,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/A.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -357,7 +357,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/B.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/B.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -372,7 +372,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/B.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/B.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -387,7 +387,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/B.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/B.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -402,7 +402,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/B.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/B.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -417,7 +417,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/B.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/B.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -432,7 +432,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/B.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/B.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -447,7 +447,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/B.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/B.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -462,7 +462,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/B.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/B.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -480,7 +480,7 @@
             {
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/A.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/A.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -491,10 +491,10 @@
             }
           ],
           "message" : {
-            "text" : "2 duplicated regions of ~50 tokens (similarity 0.80) — duplicates: Fixtures\/Corpus\/StructuralPair\/B.swift:20"
+            "text" : "2 duplicated regions of ~50 tokens (similarity 0.80) — duplicates: Fixtures/Corpus/StructuralPair/B.swift:20"
           },
           "partialFingerprints" : {
-            "dolly\/v1" : "8de7a3034cef343e"
+            "dolly/v1" : "8de7a3034cef343e"
           },
           "relatedLocations" : [
             {
@@ -503,7 +503,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/B.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/B.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -521,7 +521,7 @@
             {
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/B.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/B.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -532,10 +532,10 @@
             }
           ],
           "message" : {
-            "text" : "2 duplicated regions of ~97 tokens (similarity 1.00) — duplicates: Fixtures\/Corpus\/StructuralPair\/B.swift:24"
+            "text" : "2 duplicated regions of ~97 tokens (similarity 1.00) — duplicates: Fixtures/Corpus/StructuralPair/B.swift:24"
           },
           "partialFingerprints" : {
-            "dolly\/v1" : "4c742eb012d16e64"
+            "dolly/v1" : "4c742eb012d16e64"
           },
           "relatedLocations" : [
             {
@@ -544,7 +544,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Corpus\/StructuralPair\/B.swift",
+                  "uri" : "Fixtures/Corpus/StructuralPair/B.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -562,7 +562,7 @@
             {
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Findings\/ExactClones.swift",
+                  "uri" : "Fixtures/Findings/ExactClones.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -573,10 +573,10 @@
             }
           ],
           "message" : {
-            "text" : "2 duplicated regions of ~88 tokens (similarity 1.00) — duplicates: Fixtures\/Findings\/ExactClones.swift:26"
+            "text" : "2 duplicated regions of ~88 tokens (similarity 1.00) — duplicates: Fixtures/Findings/ExactClones.swift:26"
           },
           "partialFingerprints" : {
-            "dolly\/v1" : "2e69f8fa2475244b"
+            "dolly/v1" : "2e69f8fa2475244b"
           },
           "relatedLocations" : [
             {
@@ -585,7 +585,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Findings\/ExactClones.swift",
+                  "uri" : "Fixtures/Findings/ExactClones.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -603,7 +603,7 @@
             {
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Findings\/NearClones.swift",
+                  "uri" : "Fixtures/Findings/NearClones.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -614,10 +614,10 @@
             }
           ],
           "message" : {
-            "text" : "2 duplicated regions of ~59 tokens (similarity 1.00) — duplicates: Fixtures\/Findings\/NearClones.swift:18"
+            "text" : "2 duplicated regions of ~59 tokens (similarity 1.00) — duplicates: Fixtures/Findings/NearClones.swift:18"
           },
           "partialFingerprints" : {
-            "dolly\/v1" : "585a5b756a4473e2"
+            "dolly/v1" : "585a5b756a4473e2"
           },
           "relatedLocations" : [
             {
@@ -626,7 +626,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Findings\/NearClones.swift",
+                  "uri" : "Fixtures/Findings/NearClones.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -644,7 +644,7 @@
             {
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Findings\/NetworkingDuplication.swift",
+                  "uri" : "Fixtures/Findings/NetworkingDuplication.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -655,10 +655,10 @@
             }
           ],
           "message" : {
-            "text" : "3 duplicated regions of ~59 tokens (similarity 1.00) — duplicates: Fixtures\/Findings\/NetworkingDuplication.swift:56, Fixtures\/Findings\/NetworkingDuplication.swift:68"
+            "text" : "3 duplicated regions of ~59 tokens (similarity 1.00) — duplicates: Fixtures/Findings/NetworkingDuplication.swift:56, Fixtures/Findings/NetworkingDuplication.swift:68"
           },
           "partialFingerprints" : {
-            "dolly\/v1" : "8e9c6686ce8adfda"
+            "dolly/v1" : "8e9c6686ce8adfda"
           },
           "relatedLocations" : [
             {
@@ -667,7 +667,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Findings\/NetworkingDuplication.swift",
+                  "uri" : "Fixtures/Findings/NetworkingDuplication.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -682,7 +682,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Findings\/NetworkingDuplication.swift",
+                  "uri" : "Fixtures/Findings/NetworkingDuplication.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -700,7 +700,7 @@
             {
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Findings\/SameFileNearClones.swift",
+                  "uri" : "Fixtures/Findings/SameFileNearClones.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -711,10 +711,10 @@
             }
           ],
           "message" : {
-            "text" : "3 duplicated regions of ~58 tokens (similarity 1.00) — duplicates: Fixtures\/Findings\/SameFileNearClones.swift:24, Fixtures\/Findings\/SameFileNearClones.swift:38"
+            "text" : "3 duplicated regions of ~58 tokens (similarity 1.00) — duplicates: Fixtures/Findings/SameFileNearClones.swift:24, Fixtures/Findings/SameFileNearClones.swift:38"
           },
           "partialFingerprints" : {
-            "dolly\/v1" : "5d4b9170f8acf324"
+            "dolly/v1" : "5d4b9170f8acf324"
           },
           "relatedLocations" : [
             {
@@ -723,7 +723,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Findings\/SameFileNearClones.swift",
+                  "uri" : "Fixtures/Findings/SameFileNearClones.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -738,7 +738,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Findings\/SameFileNearClones.swift",
+                  "uri" : "Fixtures/Findings/SameFileNearClones.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -756,7 +756,7 @@
             {
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Findings\/ViewModelDuplication.swift",
+                  "uri" : "Fixtures/Findings/ViewModelDuplication.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -767,10 +767,10 @@
             }
           ],
           "message" : {
-            "text" : "4 duplicated regions of ~109 tokens (similarity 1.00) — duplicates: Fixtures\/Findings\/ViewModelDuplication.swift:71, Fixtures\/Findings\/ViewModelDuplication.swift:105, Fixtures\/Findings\/ViewModelDuplication.swift:139"
+            "text" : "4 duplicated regions of ~109 tokens (similarity 1.00) — duplicates: Fixtures/Findings/ViewModelDuplication.swift:71, Fixtures/Findings/ViewModelDuplication.swift:105, Fixtures/Findings/ViewModelDuplication.swift:139"
           },
           "partialFingerprints" : {
-            "dolly\/v1" : "39211773bba8461f"
+            "dolly/v1" : "39211773bba8461f"
           },
           "relatedLocations" : [
             {
@@ -779,7 +779,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Findings\/ViewModelDuplication.swift",
+                  "uri" : "Fixtures/Findings/ViewModelDuplication.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -794,7 +794,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Findings\/ViewModelDuplication.swift",
+                  "uri" : "Fixtures/Findings/ViewModelDuplication.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -809,7 +809,7 @@
               },
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Fixtures\/Findings\/ViewModelDuplication.swift",
+                  "uri" : "Fixtures/Findings/ViewModelDuplication.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -827,7 +827,7 @@
             {
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "Goldens\/Corpus\/Bad.swift",
+                  "uri" : "Goldens/Corpus/Bad.swift",
                   "uriBaseId" : "SRCROOT"
                 },
                 "region" : {
@@ -840,15 +840,13 @@
           "message" : {
             "text" : "file skipped: not valid UTF-8"
           },
-          "partialFingerprints" : {
-
-          },
-          "ruleId" : "dolly\/degraded-file"
+          "partialFingerprints" : {},
+          "ruleId" : "dolly/degraded-file"
         }
       ],
       "tool" : {
         "driver" : {
-          "informationUri" : "https:\/\/github.com\/g-cqd\/dolly",
+          "informationUri" : "https://github.com/g-cqd/dolly",
           "name" : "dolly",
           "rules" : [
             {
@@ -880,7 +878,7 @@
             },
             {
               "help" : {
-                "text" : "Two or more regions compute the same result through different token shapes — a `for` loop versus `reduce`, iteration versus recursion — so the token, near, and structural detectors, which compare token sequences, miss them. This rule embeds each function\/type snippet with a semantic model and groups regions whose embeddings are close (cosine) and whose identifier vocabularies overlap (Jaccard). It is reported only for groups the token detectors did not already claim. It runs only under `--semantic` and is macOS-only (CoreML \/ NaturalLanguage); on other platforms `--semantic` degrades to structural-only with a note.\n\nThe default provider is Apple's on-device NLContextualEmbedding (zero model download, macOS 14+). That is an English natural-language model, NOT code-trained, so its recall on idiom-level clones is materially lower than a code-embedding model — pass `--embedding-bundle <dir>` with a CodeBERT\/MiniLM-class Core ML + tokenizer bundle for higher recall. Review each group: extract the shared behavior into one implementation when the duplication is real; accept it with a directive when it is not."
+                "text" : "Two or more regions compute the same result through different token shapes — a `for` loop versus `reduce`, iteration versus recursion — so the token, near, and structural detectors, which compare token sequences, miss them. This rule embeds each function/type snippet with a semantic model and groups regions whose embeddings are close (cosine) and whose identifier vocabularies overlap (Jaccard). It is reported only for groups the token detectors did not already claim. It runs only under `--semantic` and is macOS-only (CoreML / NaturalLanguage); on other platforms `--semantic` degrades to structural-only with a note.\n\nThe default provider is Apple's on-device NLContextualEmbedding (zero model download, macOS 14+). That is an English natural-language model, NOT code-trained, so its recall on idiom-level clones is materially lower than a code-embedding model — pass `--embedding-bundle <dir>` with a CodeBERT/MiniLM-class Core ML + tokenizer bundle for higher recall. Review each group: extract the shared behavior into one implementation when the duplication is real; accept it with a directive when it is not."
               },
               "id" : "semantic-clone",
               "shortDescription" : {

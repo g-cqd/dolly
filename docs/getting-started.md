@@ -27,7 +27,7 @@ A clone group is one finding, anchored at its first member. Every other member i
 (SARIF `relatedLocations`, JSON `related`).
 
 Exit `0` means the gate passed and `1` means findings. `64`, `70`, `74` and `78` mean the run itself broke
-([exit codes](https://github.com/g-cqd/analyzerkit/blob/main/docs/analyzer-contract.md#exit-codes)).
+([exit codes](https://github.com/g-cqd/AnalyzerKit/blob/main/docs/analyzer-contract.md#exit-codes)).
 
 ## A fast gate
 
@@ -63,7 +63,7 @@ dolly analyze Sources --write-baseline .dolly-baseline.json
 dolly analyze Sources --baseline .dolly-baseline.json  # only new findings fail
 ```
 
-See [baselines](https://github.com/g-cqd/analyzerkit/blob/main/docs/analyzer-contract.md#baselines-and-fingerprints).
+See [baselines](https://github.com/g-cqd/AnalyzerKit/blob/main/docs/analyzer-contract.md#baselines-and-fingerprints).
 
 ## Accepting a finding
 

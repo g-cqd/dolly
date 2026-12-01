@@ -1,6 +1,6 @@
 # Command line and reports
 
-Shared options, exit codes and the report format are described in [how the analyzers behave](https://github.com/g-cqd/analyzerkit/blob/main/docs/analyzer-contract.md). This page lists what dolly
+Shared options, exit codes and the report format are described in [how the analyzers behave](https://github.com/g-cqd/AnalyzerKit/blob/main/docs/analyzer-contract.md). This page lists what dolly
 adds.
 
 ## Options
@@ -14,7 +14,7 @@ adds.
 | `--baseline FILE`, `--write-baseline FILE` | Drop accepted findings; record the current ones. |
 | `--relative-to DIR` | Print paths relative to `DIR`; the hashed path follows it. |
 | `--config FILE` | Read this configuration file. |
-| `--cache-path DIR`, `--no-cache` | Move or disable the [cache](https://github.com/g-cqd/analyzerkit/blob/main/docs/analyzer-contract.md#the-facts-cache). |
+| `--cache-path DIR`, `--no-cache` | Move or disable the [cache](https://github.com/g-cqd/AnalyzerKit/blob/main/docs/analyzer-contract.md#the-facts-cache). |
 | `--strict` | Warnings fail the gate too. |
 | `--include-regions`, `--exclude-regions` | `preview`, `debug`, `test`, `mock`, `generated`, `script` or `all`. |
 | `--exclude-path PATTERN` | Leave paths out of the corpus; repeatable. |
@@ -25,7 +25,7 @@ adds.
 
 ## The JSON report
 
-The shared keys are in [the contract](https://github.com/g-cqd/analyzerkit/blob/main/docs/analyzer-contract.md#the-json-report). dolly adds:
+The shared keys are in [the contract](https://github.com/g-cqd/AnalyzerKit/blob/main/docs/analyzer-contract.md#the-json-report). dolly adds:
 
 | Key | |
 | --- | --- |

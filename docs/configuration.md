@@ -1,7 +1,7 @@
 # Configuration
 
 dolly reads `.dolly.json`, or a `"dolly"` section of the shared `.swift-analyzers.json`
-([how files are found and merged](https://github.com/g-cqd/analyzerkit/blob/main/docs/analyzer-contract.md#configuration)).
+([how files are found and merged](https://github.com/g-cqd/AnalyzerKit/blob/main/docs/analyzer-contract.md#configuration)).
 
 ```json
 {
