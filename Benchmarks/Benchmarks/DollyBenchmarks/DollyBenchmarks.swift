@@ -10,9 +10,8 @@
 //  random seeds) so numbers are comparable across runs and stages.
 
 import Benchmark
-import Foundation
-
 @_spi(Benchmark) import DollyCore
+import Foundation
 
 // MARK: - Deterministic PRNG
 
@@ -88,9 +87,11 @@ private enum SyntheticCorpus {
         lines.append("    let \(v) = alpha\(suffix) &+ beta\(suffix) &* \(k1)")
         lines.append("    acc\(suffix) &+= \(v)")
       case 1:
-        lines.append("    if acc\(suffix) > \(k1) { acc\(suffix) &-= \(k2) } else { acc\(suffix) &+= \(k2) }")
+        lines.append(
+          "    if acc\(suffix) > \(k1) { acc\(suffix) &-= \(k2) } else { acc\(suffix) &+= \(k2) }")
       case 2:
-        lines.append("    for step\(statement) in 0..<\(k2) { acc\(suffix) &+= step\(statement) &* \(k1) }")
+        lines.append(
+          "    for step\(statement) in 0..<\(k2) { acc\(suffix) &+= step\(statement) &* \(k1) }")
       case 3:
         lines.append("    let \(v) = min(max(acc\(suffix), \(k2)), \(k1))")
         lines.append("    acc\(suffix) &+= \(v) &* 2")
@@ -114,13 +115,15 @@ private enum SyntheticCorpus {
   /// The planted-clone bodies for a file, all built from fixed constants.
   private static func plantedFunctions(for fileIndex: Int) -> [(String, String)] {
     var planted: [(String, String)] = []
-    for (pairIndex, pair) in exactPairs.enumerated() where pair.0 == fileIndex || pair.1 == fileIndex {
+    for (pairIndex, pair) in exactPairs.enumerated()
+    where pair.0 == fileIndex || pair.1 == fileIndex {
       // Same body text on both sides; only the name differs, so the run
       // from the parameter list on is raw-identical (Type-1).
       let side = pair.0 == fileIndex ? 0 : 1
       planted.append((plantedExactBody(pairIndex: pairIndex, side: side), "exact"))
     }
-    for (pairIndex, pair) in nearPairs.enumerated() where pair.0 == fileIndex || pair.1 == fileIndex {
+    for (pairIndex, pair) in nearPairs.enumerated() where pair.0 == fileIndex || pair.1 == fileIndex
+    {
       let side = pair.0 == fileIndex ? 0 : 1
       planted.append((plantedNearBody(pairIndex: pairIndex, side: side), "near"))
     }
@@ -234,8 +237,9 @@ let benchmarks: @Sendable () -> Void = {
   // from samples), so measured iterations skip parse + extraction.
   let warmCache = FileManager.default.temporaryDirectory
     .appending(path: "dolly-bench-cache", directoryHint: .isDirectory)
-    .appending(path: "facts.json")
   try? FileManager.default.removeItem(at: warmCache)
+  let cache = BenchmarkEntry.cache(
+    root: warmCache.path, workspace: URL(filePath: paths[0]).deletingLastPathComponent().path)
 
   Benchmark(
     "end-to-end analyze warm cache",
@@ -244,7 +248,7 @@ let benchmarks: @Sendable () -> Void = {
       maxDuration: .seconds(60), maxIterations: 5)
   ) { benchmark in
     for _ in benchmark.scaledIterations {
-      blackHole(await Analyzer(cacheURL: warmCache).analyze(files: paths))
+      blackHole(await Analyzer(cache: cache).analyze(files: paths))
     }
   }
 
@@ -294,6 +298,72 @@ let benchmarks: @Sendable () -> Void = {
       blackHole(
         await BenchmarkEntry.structuralGroupCount(
           corpus, minimumTokens: 50, minimumSimilarity: 0.8))
+    }
+  }
+
+  // MARK: Algorithms (docs/research.md): each against the baseline it replaces.
+
+  let algorithmMetrics: [BenchmarkMetric] = [.wallClock, .peakMemoryResident]
+  let stream = BenchmarkEntry.tokens(count: 200_000, alphabet: 400, seed: 9)
+  Benchmark(
+    "suffix array SA-IS 200k tokens",
+    configuration: .init(metrics: algorithmMetrics, maxDuration: .seconds(3))
+  ) { benchmark in
+    for _ in benchmark.scaledIterations { blackHole(BenchmarkEntry.suffixArraySAIS(stream)) }
+  }
+  Benchmark(
+    "suffix array comparison sort 200k tokens",
+    configuration: .init(metrics: algorithmMetrics, maxDuration: .seconds(3), maxIterations: 5)
+  ) { benchmark in
+    for _ in benchmark.scaledIterations {
+      blackHole(BenchmarkEntry.suffixArrayComparisonSort(stream))
+    }
+  }
+  Benchmark(
+    "suffix array + LCP (phi) 200k tokens",
+    configuration: .init(metrics: algorithmMetrics, maxDuration: .seconds(3))
+  ) { benchmark in
+    for _ in benchmark.scaledIterations { blackHole(BenchmarkEntry.suffixAndLCP(stream)) }
+  }
+
+  // Nearest neighbours: 10 000 vectors of 128 dimensions, 200 queries, k = 10.
+  let vectors = BenchmarkEntry.vectors(count: 10_000, dimension: 128, clusters: 50, seed: 4)
+  let queries = BenchmarkEntry.vectors(count: 200, dimension: 128, clusters: 50, seed: 5)
+  let hnsw = BenchmarkEntry.hnsw(vectors)
+  // Recall is a test (HNSWRecallTests): every near-copy pair at cosine >= 0.92 found, as semantic discovery needs.
+  for exhaustive in [false, true] {
+    Benchmark(
+      "nearest 200 queries k=10 over 10k x 128 \(exhaustive ? "exhaustive scan" : "HNSW")",
+      configuration: .init(metrics: [.wallClock], maxDuration: .seconds(3))
+    ) { benchmark in
+      for _ in benchmark.scaledIterations {
+        blackHole(BenchmarkEntry.nearest(hnsw, queries: queries, k: 10, exhaustive: exhaustive))
+      }
+    }
+  }
+  Benchmark(
+    "HNSW build 10k x 128",
+    configuration: .init(metrics: algorithmMetrics, maxDuration: .seconds(5), maxIterations: 5)
+  ) { benchmark in
+    for _ in benchmark.scaledIterations { blackHole(BenchmarkEntry.hnsw(vectors)) }
+  }
+
+  // Candidate pairs at Jaccard 0.8 over 3 000 shingle sets: the prefix filter against all pairs.
+  let sets = BenchmarkEntry.shingleSets(count: 3_000, seed: 12)
+  Benchmark(
+    "candidates Jaccard 0.8, 3k sets, prefix filter",
+    configuration: .init(metrics: [.wallClock], maxDuration: .seconds(3))
+  ) { benchmark in
+    for _ in benchmark.scaledIterations {
+      blackHole(await BenchmarkEntry.prefixFilterPairs(sets, threshold: 0.8))
+    }
+  }
+  Benchmark(
+    "candidates Jaccard 0.8, 3k sets, all pairs",
+    configuration: .init(metrics: [.wallClock], maxDuration: .seconds(3), maxIterations: 5)
+  ) { benchmark in
+    for _ in benchmark.scaledIterations {
+      blackHole(BenchmarkEntry.allPairsAtThreshold(sets, threshold: 0.8))
     }
   }
 }

@@ -77,6 +77,33 @@ import Testing
     }
   }
 
+  /// The LCP array by Φ (Kärkkäinen, Manzini & Puglisi 2009) equals the common prefix of each pair of adjacent
+  /// suffixes counted token by token.
+  @Test("LCP array matches adjacent suffixes compared directly")
+  func lcpMatchesDirectComparison() {
+    var rng = LCG(state: 0x5EED_1C9)
+    for trial in 0..<500 {
+      let n = 2 + rng.next(400)
+      let tokens = Self.corpusLikeStream(&rng, n: n, alpha: 1 + rng.next(6))
+      let array = SuffixArray(tokens: tokens)
+      let lcp = LCPArray(suffixArray: array, tokens: tokens).array
+      var want = [0]
+      for rank in 1..<n {
+        var a = array.array[rank - 1]
+        var b = array.array[rank]
+        var common = 0
+        while a < n, b < n, tokens[a] == tokens[b] {
+          common += 1
+          a += 1
+          b += 1
+        }
+        want.append(common)
+      }
+      #expect(Array(lcp.prefix(n)) == want, "trial \(trial) tokens=\(tokens)")
+      if Array(lcp.prefix(n)) != want { return }
+    }
+  }
+
   /// The detector stores the stream in 32 bits whenever it fits, so the
   /// narrow arrays and the groups found in them must be exactly the wide ones.
   @Test("32-bit suffix, LCP and repeat groups equal the 64-bit ones")

@@ -73,6 +73,83 @@ import Testing
     #expect(results.map(\.id) == again.map(\.id))
   }
 
+  /// Unit vectors around `clusters` centres, every fifth a near copy of an earlier one: the shape semantic
+  /// discovery searches, where the clones it reports are the pairs at high cosine similarity.
+  static func clusteredVectors(count: Int, dimension: Int, clusters: Int, seed: UInt64) -> [[Float]]
+  {
+    var generator = SeededPRNG(seed: seed)
+    let centres = (0..<clusters).map { _ in
+      (0..<dimension).map { _ in Float.random(in: -1...1, using: &generator) }
+    }
+    var out: [[Float]] = []
+    for i in 0..<count {
+      var v: [Float]
+      if i >= 5, i % 5 == 0 {
+        v = out[Int.random(in: 0..<i, using: &generator)].map {
+          $0 + Float.random(in: -0.02...0.02, using: &generator)
+        }
+      } else {
+        v = centres[i % clusters].map { $0 + Float.random(in: -0.35...0.35, using: &generator) }
+      }
+      HNSWVectorMath.normalize(&v)
+      out.append(v)
+    }
+    return out
+  }
+
+  /// The `k` nearest by scanning every vector, the ground truth HNSW approximates (Malkov & Yashunin 2016).
+  static func exhaustive(_ vectors: [[Float]], query: [Float], k: Int) -> [Int] {
+    var scored: [(id: Int, distance: Float)] = []
+    for id in vectors.indices {
+      scored.append((id, HNSWVectorMath.cosineDistanceNormalized(query, vectors[id])))
+    }
+    scored.sort { $0.distance < $1.distance || ($0.distance == $1.distance && $0.id < $1.id) }
+    return scored.prefix(k).map(\.id)
+  }
+
+  @Test(
+    "HNSW finds every clone pair semantic discovery keeps, and its recall rises to the exhaustive scan's with ef"
+  )
+  func hnswRecallAgainstExhaustiveScan() {
+    let vectors = Self.clusteredVectors(count: 1_000, dimension: 32, clusters: 20, seed: 6)
+    var index = HNSWIndex<Int>(dimension: 32)
+    for (id, v) in vectors.enumerated() { index.insert(id: id, vector: v) }
+    let truth = vectors.map { Self.exhaustive(vectors, query: $0, k: 11) }
+
+    // What EmbeddingCloneDiscovery keeps: each snippet's k = 10 nearest others at cosine >= the threshold, for the
+    // default (0.92) and the balanced preset (0.85).
+    for threshold: Float in [0.92, 0.85] {
+      var wanted = 0
+      var found = 0
+      for (i, v) in vectors.enumerated() {
+        let pairs = Set(
+          truth[i].filter { j in
+            let similarity: Float = 1 - HNSWVectorMath.cosineDistanceNormalized(v, vectors[j])
+            return j != i && similarity >= threshold
+          })
+        wanted += pairs.count
+        found += pairs.intersection(index.search(query: v, k: 11).map(\.id)).count
+      }
+      #expect(wanted > 150, "the clones planted at threshold \(threshold)")
+      #expect(found == wanted, "clone pairs at cosine >= \(threshold): \(found) of \(wanted)")
+    }
+
+    // General recall@10 over 200 queries: never falling as ef grows, and the exhaustive scan's at ef = count.
+    let queries = Self.clusteredVectors(count: 100, dimension: 32, clusters: 20, seed: 7)
+    let queryTruth = queries.map { Set(Self.exhaustive(vectors, query: $0, k: 10)) }
+    var previous = 0.0
+    for ef in [10, 50, 200, 1_000] {
+      var hits = 0
+      for (query, wanted) in zip(queries, queryTruth) {
+        hits += wanted.intersection(index.search(query: query, k: 10, ef: ef).map(\.id)).count
+      }
+      let recall = Double(hits) / Double(queries.count * 10)
+      #expect(recall >= previous - 0.01, "recall@10 \(recall) at ef \(ef), \(previous) before")
+      previous = recall
+    }
+    #expect(previous >= 0.99, "recall@10 at ef = 1000 is \(previous)")
+  }
+
   @Test("SeededPRNG is deterministic for a fixed seed")
   func seededPRNG() {
     var a = SeededPRNG(seed: 42)
