@@ -99,4 +99,45 @@ struct StructuralVerificationTests {
     #expect(groups.count == 1, "an ordered near-copy must survive both gates: \(groups)")
     #expect(groups.first?.clones.count == 2)
   }
+
+  // MARK: - Against a reference
+
+  /// The longest common subsequence by the textbook recursion with memo, a different formulation from the rolling
+  /// two-row table under test.
+  private static func referenceLCS(_ a: [UInt32], _ b: [UInt32]) -> Int {
+    var memo = [Int](repeating: -1, count: (a.count + 1) * (b.count + 1))
+    func lcs(_ i: Int, _ j: Int) -> Int {
+      if i == a.count || j == b.count { return 0 }
+      let key = i * (b.count + 1) + j
+      if memo[key] >= 0 { return memo[key] }
+      let value = a[i] == b[j] ? 1 + lcs(i + 1, j + 1) : max(lcs(i + 1, j), lcs(i, j + 1))
+      memo[key] = value
+      return value
+    }
+    return lcs(0, 0)
+  }
+
+  @Test("sequence similarity is the LCS over the shorter length, on 500 random pairs")
+  func sequenceSimilarityMatchesReferenceLCS() {
+    var state: UInt64 = 0x4E11
+    func next(_ bound: Int) -> Int {
+      state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+      return Int((state >> 33) % UInt64(bound))
+    }
+    var mismatches = 0
+    for trial in 0..<500 {
+      let alphabet = 2 + next(6)
+      let a = (0..<(1 + next(40))).map { _ in UInt32(next(alphabet)) }
+      var b = a.filter { _ in next(4) != 0 }
+      for _ in 0..<next(10) { b.insert(UInt32(next(alphabet)), at: next(b.count + 1)) }
+      if b.isEmpty { b = [UInt32(next(alphabet))] }
+      let want = Double(Self.referenceLCS(a, b)) / Double(min(a.count, b.count))
+      let got = StructuralVerification.sequenceSimilarity(a, b)
+      if abs(got - want) > 1e-12 {
+        mismatches += 1
+        if mismatches <= 3 { Issue.record("trial \(trial): \(got) for \(want), a=\(a) b=\(b)") }
+      }
+    }
+    #expect(mismatches == 0)
+  }
 }
