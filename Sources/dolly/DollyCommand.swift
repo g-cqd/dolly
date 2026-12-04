@@ -128,7 +128,14 @@ struct Analyze: AsyncParsableCommand {
       configuration.rules = settings
     }
     let reportScope = try resolveReportScope()
-    let files = try discoverSwiftFiles(configuration: configuration)
+    // A path spelled inside the current directory that a link leads out of is not read (a committed
+    // Sources/x.swift -> /etc/passwd handed over in a list of changed files).
+    let current = FileManager.default.currentDirectoryPath
+    let files = try discoverSwiftFiles(configuration: configuration).filter { path in
+      guard SourcePath.escapes(path, root: current) else { return true }
+      writeStandardError("dolly: \(path) leads out of \(current) through a link; not read\n")
+      return false
+    }
     guard !files.isEmpty else { throw ValidationError(DollyError.noInputs.description) }
     // A non-empty scope that intersects zero corpus files is almost always a
     // misconfiguration (paths relative to the wrong directory, wrong workdir),
@@ -159,6 +166,12 @@ struct Analyze: AsyncParsableCommand {
       reportScope: reportScope
     ).analyze(files: files)
     let relativeTo = output.relativeTo
+
+    // A whole-job limit stopped the scan: what was read is not the corpus, so neither success nor findings.
+    if let limit = report.limitReached {
+      writeStandardError("dolly: \(limit)\n")
+      throw ExitCode(ExitStatus.limitReached.rawValue)
+    }
 
     // A cancelled run analysed a partial corpus and therefore reports nothing.
     // That must never read as a clean gate — exit as an internal failure,

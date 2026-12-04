@@ -82,6 +82,10 @@ public struct Analyzer: Sendable {
         width: ConcurrencyConfiguration.default.maxConcurrentFiles,
         keepingBytes: true
       ) { path, bytes in Self.extract(bytes: bytes, path: path) }
+    } catch let limit as JobLimits.Exceeded {
+      var stopped = AnalysisReport()
+      stopped.limitReached = limit.description
+      return stopped
     } catch {
       var cancelled = AnalysisReport()
       cancelled.wasCancelled = true

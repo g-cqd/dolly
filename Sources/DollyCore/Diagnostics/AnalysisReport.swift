@@ -26,6 +26,8 @@ public struct AnalysisReport: Sendable, Codable {
   /// cancelled run therefore carries no findings at all, and callers must treat
   /// it as a failed run rather than a clean one.
   public var wasCancelled = false
+  /// The whole-job limit the scan reached (``JobLimits``), if any: the corpus was not analyzed whole.
+  public var limitReached: String?
   /// Status of the opt-in `--semantic` pass: nil when it wasn't requested, an
   /// informational summary when it ran, or a graceful-fallback reason when a
   /// provider wasn't available (macOS-only capability). Optional, so default
