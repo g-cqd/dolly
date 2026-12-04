@@ -94,84 +94,37 @@ enum ASTShapeHistogram {
     return line[first...last]
   }
 
-  private final class Collector: SyntaxVisitor {
+  /// Counts the nodes of each bucket: one switch over the node's kind, every node visited once.
+  private final class Collector: SyntaxAnyVisitor {
     var counts = [Double](repeating: 0, count: Vector.bucketCount)
 
-    override func visit(_ node: IfExprSyntax) -> SyntaxVisitorContinueKind {
-      counts[0] += 1
+    override func visitAny(_ node: Syntax) -> SyntaxVisitorContinueKind {
+      if let bucket = Self.bucket(of: node.kind) { counts[bucket] += 1 }
       return .visitChildren
     }
-    override func visit(_ node: GuardStmtSyntax) -> SyntaxVisitorContinueKind {
-      counts[1] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: SwitchExprSyntax) -> SyntaxVisitorContinueKind {
-      counts[2] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: ForStmtSyntax) -> SyntaxVisitorContinueKind {
-      counts[3] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: WhileStmtSyntax) -> SyntaxVisitorContinueKind {
-      counts[4] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: RepeatStmtSyntax) -> SyntaxVisitorContinueKind {
-      counts[4] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: DoStmtSyntax) -> SyntaxVisitorContinueKind {
-      counts[5] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: CatchClauseSyntax) -> SyntaxVisitorContinueKind {
-      counts[5] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: ReturnStmtSyntax) -> SyntaxVisitorContinueKind {
-      counts[6] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: ThrowStmtSyntax) -> SyntaxVisitorContinueKind {
-      counts[7] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: TryExprSyntax) -> SyntaxVisitorContinueKind {
-      counts[7] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
-      counts[8] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: ClosureExprSyntax) -> SyntaxVisitorContinueKind {
-      counts[9] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: VariableDeclSyntax) -> SyntaxVisitorContinueKind {
-      counts[10] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: InfixOperatorExprSyntax) -> SyntaxVisitorContinueKind {
-      counts[11] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: MemberAccessExprSyntax) -> SyntaxVisitorContinueKind {
-      counts[12] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: SubscriptCallExprSyntax) -> SyntaxVisitorContinueKind {
-      counts[13] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: TernaryExprSyntax) -> SyntaxVisitorContinueKind {
-      counts[14] += 1
-      return .visitChildren
-    }
-    override func visit(_ node: AwaitExprSyntax) -> SyntaxVisitorContinueKind {
-      counts[15] += 1
-      return .visitChildren
+
+    /// The histogram bucket of a node kind: branches, loops, error handling, exits, calls, closures, bindings,
+    /// operators, member and subscript access, ternaries, awaits; nil for the rest.
+    static func bucket(of kind: SyntaxKind) -> Int? {
+      switch kind {
+      case .ifExpr: 0
+      case .guardStmt: 1
+      case .switchExpr: 2
+      case .forStmt: 3
+      case .whileStmt, .repeatStmt: 4
+      case .doStmt, .catchClause: 5
+      case .returnStmt: 6
+      case .throwStmt, .tryExpr: 7
+      case .functionCallExpr: 8
+      case .closureExpr: 9
+      case .variableDecl: 10
+      case .infixOperatorExpr: 11
+      case .memberAccessExpr: 12
+      case .subscriptCallExpr: 13
+      case .ternaryExpr: 14
+      case .awaitExpr: 15
+      default: nil
+      }
     }
   }
 }
