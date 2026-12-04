@@ -7,9 +7,20 @@
 //  benchmarks measure the same code the production path runs.
 
 public import CorpusScan
-import Foundation
 import SwiftParser
 import SwiftSyntax
+
+#if canImport(FoundationEssentials)
+  import FoundationEssentials
+#else
+  import Foundation
+#endif
+// pow comes from the platform math library; FoundationEssentials, unlike Foundation, does not re-export it.
+#if canImport(Darwin)
+  import Darwin
+#else
+  import Glibc
+#endif
 
 /// Opaque corpus handle passed between benchmark stages so per-stage
 /// benchmarks can share one extraction pass without exposing engine types.
