@@ -2,14 +2,19 @@
 //  dolly — lifted from SwiftStaticAnalysis (MIT)
 //
 //  Builds an approximate-nearest-neighbor index over snippet embeddings and
-//  surfaces clone groups via top-k queries:
-//    1. Embed every snippet via `provider`.
+//  surfaces high-precision semantic clone groups:
+//    1. Strip leading doc-comment / attribute boilerplate and embed every
+//       snippet via `provider`.
 //    2. Insert into `HNSWIndex<Int>` keyed by snippet index.
-//    3. For each snippet, query top-k; pairs whose cosine >= threshold (and,
-//       optionally, token Jaccard >= minTokenOverlap) form similarity edges.
-//    4. Union-find the edges into connected components.
-//    5. Drop singletons; emit one `CloneGroup` (type `.semantic`) per
-//       component with `similarity` = average pairwise cosine.
+//    3. For each snippet, query top-k; pairs must pass:
+//       - cosine >= `similarityThreshold`,
+//       - optional corpus-IDF-weighted token Jaccard >= `minTokenOverlap`,
+//       - optional AST structural histogram cosine >= `minStructuralSimilarity`
+//         (TriFusion-LLM prior, arXiv:2603.15004).
+//    4. Partition edges into complete-linkage cliques (every pair `(u, v)`
+//       inside an emitted `CloneGroup` has an accepted similarity edge!) rather
+//       than single-linkage union-find, preventing transitive bridge edges from
+//       collapsing unrelated functions into false-positive mega-clusters.
 
 internal import AemiKernel
 import SemanticEmbedding
@@ -40,30 +45,21 @@ struct EmbeddingCloneDiscovery: Sendable {
     self.hnswConfiguration = hnswConfiguration
   }
 
-  /// Discover clone groups via embedding-based ANN search.
-  ///
-  /// - Parameters:
-  ///   - snippets: Snippets to embed and index.
-  ///   - provider: Embedding provider (NLContextual, HF, deterministic).
-  ///   - k: Top-k neighbors per query. Larger = better recall, slower.
-  ///   - similarityThreshold: Minimum cosine similarity to keep a pair.
-  ///   - minTokenOverlap: Minimum Jaccard over the snippets' identifier token
-  ///     sets to keep a pair. `0.0` disables the gate.
-  ///   - maxGroupSize: Hard ceiling on component membership; a connected
-  ///     component larger than this is discarded as embedding-collapse noise
-  ///     rather than reported. `<= 0` disables the cap.
-  /// - Returns: `[CloneGroup]` with `type == .semantic`.
+  /// Discover clone groups via embedding-based ANN search with complete-linkage
+  /// clique clustering and optional IDF-Jaccard + AST-shape structural gating.
   func discover(
     snippets: [EmbeddingSnippet],
     provider: any SemanticEmbeddingProvider,
     k: Int = 10,
     similarityThreshold: Double = 0.92,
     minTokenOverlap: Double = 0.0,
+    minStructuralSimilarity: Double = 0.0,
     maxGroupSize: Int = 0
   ) async throws -> [CloneGroup] {
     guard snippets.count >= 2, k > 0, provider.embeddingDimension > 0 else { return [] }
 
-    let vectors = try await provider.embed(snippets: snippets.map(\.code))
+    let cleanedTexts = snippets.map { ASTShapeHistogram.stripLeadingBoilerplate($0.code) }
+    let vectors = try await provider.embed(snippets: cleanedTexts)
     guard vectors.count == snippets.count else { return [] }
 
     var index = HNSWIndex<Int>(
@@ -73,6 +69,13 @@ struct EmbeddingCloneDiscovery: Sendable {
     for (i, vector) in vectors.enumerated() {
       index.insert(id: i, vector: vector)
     }
+
+    let tokenSets: [Set<String>] =
+      minTokenOverlap > 0 ? cleanedTexts.map(TokenJaccard.tokenSet) : []
+    let corpusIDF: TokenJaccard.CorpusIDF? =
+      minTokenOverlap > 0 ? TokenJaccard.CorpusIDF(tokenSets: tokenSets) : nil
+    let astVectors: [ASTShapeHistogram.Vector] =
+      minStructuralSimilarity > 0 ? cleanedTexts.map(ASTShapeHistogram.extract) : []
 
     var pairs: [(Int, Int, Float)] = []
     var seenPair = Set<UInt64>()
@@ -85,11 +88,13 @@ struct EmbeddingCloneDiscovery: Sendable {
         if shouldSkipPair(snippets[i], snippets[j]) { continue }
         if Double(result.similarity) < similarityThreshold { continue }
 
-        // Multi-signal fusion: optionally require lexical co-occurrence in
-        // addition to embedding agreement.
-        if minTokenOverlap > 0 {
-          let jaccard = TokenJaccard.similarity(snippets[i].code, snippets[j].code)
-          if jaccard < minTokenOverlap { continue }
+        if let idf = corpusIDF {
+          let wj = idf.weightedJaccard(tokenSets[i], tokenSets[j])
+          if wj < minTokenOverlap { continue }
+        }
+        if minStructuralSimilarity > 0 {
+          let shapeCos = astVectors[i].cosine(to: astVectors[j])
+          if shapeCos < minStructuralSimilarity { continue }
         }
 
         let a = min(i, j)
@@ -103,35 +108,17 @@ struct EmbeddingCloneDiscovery: Sendable {
 
     guard !pairs.isEmpty else { return [] }
 
-    var uf = DisjointSets(count: snippets.count)
-    for (a, b, _) in pairs { uf.union(a, b) }
-
-    var pairsByRoot: [Int: [(Int, Int, Float)]] = [:]
-    var memberSet: [Int: Set<Int>] = [:]
-    for (a, b, sim) in pairs {
-      let root = uf.find(a)
-      memberSet[root, default: []].insert(a)
-      memberSet[root, default: []].insert(b)
-      pairsByRoot[root, default: []].append((a, b, sim))
-    }
+    // Complete-linkage greedy clique clustering sorted by descending edge similarity:
+    // every member added to a clique must have an accepted similarity edge to ALL existing
+    // members of that clique — eliminating transitive chaining false positives (`A~B, B~C, A!~C`)!
+    let cliques = Self.completeLinkageCliques(
+      pairs: pairs, vectors: vectors, similarityThreshold: similarityThreshold)
 
     var groups: [CloneGroup] = []
-    groups.reserveCapacity(memberSet.count)
-    for (root, members) in memberSet where members.count >= 2 {
-      // Hard group-size cap: a component this large is the embedding-collapse
-      // pathology (many plain declarations fused into one cone), not a real
-      // clone family — drop it wholesale rather than emit hundreds of noise
-      // pairs. Genuine families and code-trained bundle models stay well
-      // under any sane cap, so this is a no-op for them.
-      if maxGroupSize > 0, members.count > maxGroupSize { continue }
-      let indices = members.sorted()
-      let groupPairs = pairsByRoot[root] ?? []
-      let avgSimilarity =
-        groupPairs.isEmpty
-        ? similarityThreshold
-        : Double(groupPairs.reduce(Float(0)) { $0 + $1.2 }) / Double(groupPairs.count)
-
-      let clones = indices.map { idx -> Clone in
+    groups.reserveCapacity(cliques.count)
+    for clique in cliques {
+      if maxGroupSize > 0, clique.members.count > maxGroupSize { continue }
+      let clones = clique.members.map { idx -> Clone in
         let snippet = snippets[idx]
         return Clone(
           file: snippet.file,
@@ -141,17 +128,94 @@ struct EmbeddingCloneDiscovery: Sendable {
           codeSnippet: snippet.code
         )
       }
-      let fingerprint = "embedding-" + indices.map(String.init).joined(separator: "-")
+      let fingerprint = "embedding-" + clique.members.map(String.init).joined(separator: "-")
       groups.append(
         CloneGroup(
           type: .semantic,
           clones: clones,
-          similarity: avgSimilarity,
+          similarity: clique.averageSimilarity,
           fingerprint: fingerprint
         )
       )
     }
     return groups
+  }
+
+  private struct Clique {
+    let members: [Int]
+    let averageSimilarity: Double
+  }
+
+  private static func completeLinkageCliques(
+    pairs: [(Int, Int, Float)], vectors: [[Float]], similarityThreshold: Double
+  ) -> [Clique] {
+    var adjacency: [Int: [Int: Float]] = [:]
+    for (a, b, sim) in pairs {
+      adjacency[a, default: [:]][b] = sim
+      adjacency[b, default: [:]][a] = sim
+    }
+    // Seed cliques from highest-similarity pairs first for deterministic maximal cliques.
+    let sortedPairs = pairs.sorted {
+      $0.2 == $1.2 ? ($0.0 == $1.0 ? $0.1 < $1.1 : $0.0 < $1.0) : $0.2 > $1.2
+    }
+    var assigned = Set<Int>()
+    var cliques: [Clique] = []
+
+    for (a, b, _) in sortedPairs {
+      if assigned.contains(a) || assigned.contains(b) { continue }
+      var members = [a, b]
+      assigned.insert(a)
+      assigned.insert(b)
+
+      // Candidate extensions: unassigned neighbors of `a` that also have an edge to `b`,
+      // ordered by highest average similarity to the current clique.
+      let common = (adjacency[a]?.keys ?? [:].keys).filter { cand in
+        !assigned.contains(cand) && adjacency[b]?[cand] != nil
+      }
+      let orderedCandidates = common.sorted { lhs, rhs in
+        let sl = (adjacency[a]?[lhs] ?? 0) + (adjacency[b]?[lhs] ?? 0)
+        let sr = (adjacency[a]?[rhs] ?? 0) + (adjacency[b]?[rhs] ?? 0)
+        return sl == sr ? lhs < rhs : sl > sr
+      }
+      for cand in orderedCandidates {
+        if members.allSatisfy({ adjacency[$0]?[cand] != nil }) {
+          members.append(cand)
+          assigned.insert(cand)
+        }
+      }
+
+      members.sort()
+      var simSum = 0.0
+      var edgeCount = 0
+      for i in 0..<members.count {
+        for j in (i + 1)..<members.count {
+          let u = members[i]
+          let v = members[j]
+          if let s = adjacency[u]?[v] {
+            simSum += Double(s)
+          } else {
+            simSum += Double(cosine(vectors[u], vectors[v]))
+          }
+          edgeCount += 1
+        }
+      }
+      let avg = edgeCount > 0 ? simSum / Double(edgeCount) : similarityThreshold
+      cliques.append(Clique(members: members, averageSimilarity: avg))
+    }
+    return cliques
+  }
+
+  private static func cosine(_ a: [Float], _ b: [Float]) -> Float {
+    var dot: Float = 0
+    var na: Float = 0
+    var nb: Float = 0
+    for i in 0..<min(a.count, b.count) {
+      dot += a[i] * b[i]
+      na += a[i] * a[i]
+      nb += b[i] * b[i]
+    }
+    let denom = (na * nb).squareRoot()
+    return denom > 0 ? dot / denom : 0
   }
 
   /// Filter out pairs in the same file with overlapping line ranges.

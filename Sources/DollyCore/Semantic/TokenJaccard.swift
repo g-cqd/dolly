@@ -61,6 +61,46 @@ enum TokenJaccard {
     let union = Double(setA.union(setB).count)
     return union == 0 ? 0 : intersection / union
   }
+
+  /// Corpus-level Inverse Document Frequency (IDF) weights for weighted
+  /// Jaccard similarity: down-weights ubiquitous Swift/Foundation identifiers
+  /// (`error`, `value`, `result`, `data`, `index`) that occur across many
+  /// unrelated functions while preserving domain-specific vocabulary signal.
+  struct CorpusIDF: Sendable {
+    let weights: [String: Double]
+    let defaultWeight: Double
+
+    init(tokenSets: [Set<String>]) {
+      let n = Double(max(tokenSets.count, 1))
+      var df: [String: Int] = [:]
+      for set in tokenSets {
+        for tok in set { df[tok, default: 0] += 1 }
+      }
+      var w: [String: Double] = [:]
+      w.reserveCapacity(df.count)
+      for (tok, freq) in df {
+        // Smooth IDF: log((N + 1) / (df + 1)) + 1.0 -> strictly positive, monotonically decays with df.
+        w[tok] = log((n + 1.0) / (Double(freq) + 1.0)) + 1.0
+      }
+      self.weights = w
+      self.defaultWeight = log(n + 1.0) + 1.0
+    }
+
+    func weightedJaccard(_ a: Set<String>, _ b: Set<String>) -> Double {
+      if a.isEmpty, b.isEmpty { return 0 }
+      var inter = 0.0
+      var union = 0.0
+      for tok in a {
+        let w = weights[tok] ?? defaultWeight
+        union += w
+        if b.contains(tok) { inter += w }
+      }
+      for tok in b where !a.contains(tok) {
+        union += weights[tok] ?? defaultWeight
+      }
+      return union > 0 ? inter / union : 0
+    }
+  }
 }
 
 extension Unicode.Scalar {

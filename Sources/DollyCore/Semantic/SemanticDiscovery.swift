@@ -162,6 +162,7 @@ enum SemanticDiscovery {
       k: options.k,
       similarityThreshold: thresholds.cosine,
       minTokenOverlap: thresholds.jaccard,
+      minStructuralSimilarity: thresholds.structural,
       maxGroupSize: options.maxGroupSize
     )
   }
