@@ -57,7 +57,7 @@ enum ASTShapeHistogram {
     var inBlockComment = false
     var firstContent = 0
     while firstContent < lines.count {
-      let trimmed = lines[firstContent].trimmingCharacters(in: .whitespaces)
+      let trimmed = trimmingWhitespace(lines[firstContent])
       if inBlockComment {
         if trimmed.contains("*/") { inBlockComment = false }
         firstContent += 1
@@ -80,6 +80,18 @@ enum ASTShapeHistogram {
     }
     if firstContent == 0 || firstContent >= lines.count { return source }
     return lines[firstContent...].joined(separator: "\n")
+  }
+
+  /// `line` without its leading and trailing whitespace, as a view into it.
+  /// Uses the standard library's `Character.isWhitespace`: the module does not
+  /// import Foundation, whose `trimmingCharacters(in:)` Linux does not see.
+  static func trimmingWhitespace(_ line: Substring) -> Substring {
+    guard let first = line.firstIndex(where: { !$0.isWhitespace }) else {
+      return line[line.endIndex...]
+    }
+    // `first` is a non-whitespace character, so a last one exists at or after it.
+    let last = line.lastIndex(where: { !$0.isWhitespace }) ?? first
+    return line[first...last]
   }
 
   private final class Collector: SyntaxVisitor {

@@ -130,6 +130,15 @@ struct SemanticPrecisionTests {
   }
 
   @Test
+  func `trimmingWhitespace drops leading and trailing whitespace only`() {
+    #expect(ASTShapeHistogram.trimmingWhitespace("  \t// note \t ") == "// note")
+    #expect(ASTShapeHistogram.trimmingWhitespace("a b") == "a b")
+    #expect(ASTShapeHistogram.trimmingWhitespace(" \t ").isEmpty)
+    #expect(ASTShapeHistogram.trimmingWhitespace("").isEmpty)
+    #expect(ASTShapeHistogram.trimmingWhitespace("\u{00A0}x\u{2003}") == "x")
+  }
+
+  @Test
   func `stripLeadingBoilerplate removes copyright headers and attributes`() {
     let src = """
       // Copyright 2026 Example Inc.

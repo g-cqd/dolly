@@ -13,6 +13,12 @@
 #else
   import Foundation
 #endif
+// log comes from the platform math module; FoundationEssentials, unlike Foundation, does not re-export it.
+#if canImport(Darwin)
+  import Darwin
+#else
+  import Glibc
+#endif
 
 enum TokenJaccard {
   /// Stop-words filtered out before Jaccard: Swift control-flow + declaration
