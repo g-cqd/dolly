@@ -1,3 +1,4 @@
+import AemiIO
 import AnalyzerCLI
 import AnalyzerConfiguration
 public import ArgumentParser
@@ -6,7 +7,6 @@ import DollyCore
 import ProjectModel
 import ReportSupport
 import SourceCorpus
-import SystemPackage
 
 #if canImport(FoundationEssentials)
   import FoundationEssentials
@@ -14,15 +14,10 @@ import SystemPackage
   import Foundation
 #endif
 
-/// Writes `message` to stderr, so stdout stays machine-parseable.
-///
-/// `SystemPackage.FileDescriptor` rather than Foundation's `FileHandle`:
-/// FileHandle lives in corelibs Foundation, which re-links ~50 MiB of ICU into
-/// every Linux binary. Writing to fd 2 through libc directly would work too,
-/// but needs three separate unsafe/concurrency escapes (`fputs` is a pointer
-/// API and Glibc's `stderr` is a mutable global); this stays fully safe.
+/// Writes `message` to stderr, so stdout stays machine-parseable: through AemiIO's `DescriptorWriter`, not corelibs
+/// Foundation's `FileHandle` (~50 MiB of ICU on every Linux binary).
 private func writeStandardError(_ message: String) {
-  _ = try? FileDescriptor.standardError.writeAll(message.utf8)
+  try? DescriptorWriter.standardError.write(message)
 }
 
 @main

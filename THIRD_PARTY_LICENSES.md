@@ -22,4 +22,4 @@ carry the same list as a CycloneDX SBOM (`*.sbom.cdx.json`).
 | `swift-lmdb` | — | `7f4ee9451099` | no | OLDAP-2.8 | <https://github.com/swiftlang/swift-lmdb.git> |
 | `swift-subprocess` | 1.0.2 | `dbe21bd7dfd4` | no | Apache-2.0 | <https://github.com/swiftlang/swift-subprocess.git> |
 | `swift-syntax` | 604.0.0 | `050f1a346fbb` | yes | Apache-2.0 WITH Swift-exception | <https://github.com/swiftlang/swift-syntax.git> |
-| `swift-system` | 1.9.0 | `640e5755b582` | yes | Apache-2.0 WITH Swift-exception | <https://github.com/apple/swift-system.git> |
+| `swift-system` | 1.9.0 | `640e5755b582` | no | Apache-2.0 WITH Swift-exception | <https://github.com/apple/swift-system.git> |
