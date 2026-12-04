@@ -24,18 +24,18 @@ let package = Package(
     .package(url: "https://github.com/apple/swift-system.git", exact: "1.9.0"),
     .package(
       url: "https://github.com/g-cqd/Aemi.git",
-      revision: "c9d567f6784b644631f69ca8625b137dadc64e9d"),
+      revision: "4cf18708475282dedb4cb8e14edae864b4212e2e"),
     .package(
       url: "https://github.com/g-cqd/AnalyzerKit.git",
-      revision: "7fb5d5b4759762f978093b73d2335882003eaf85"
+      revision: "02b3c279bc55368dd0b39f9ed637f8ef0334dff5"
     ),
     .package(
       url: "https://github.com/g-cqd/AemiProtobuf.git",
-      revision: "f5d1d0147657a35d320a77f93bea4bb8643dcb78"
+      revision: "af0e010c28f72bd3205998eff61c600e507b450d"
     ),
     .package(
       url: "https://github.com/g-cqd/AemiJSON.git",
-      revision: "9eb6718cca61363d93ecbaf577b1b349dfd68c59"
+      revision: "cc1de6001ed9c00862aa12c2078272afa80789cf"
     ),
   ],
   targets: [
