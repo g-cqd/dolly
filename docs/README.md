@@ -10,6 +10,7 @@ different idioms.
 - [Configuration](configuration.md): thresholds, severities, and a gating policy.
 - [Using it in CI](integration.md): pull-request gates and code scanning.
 - [Command line and reports](reports.md): options, the JSON report, stability.
+- [Comparing files](compare.md): pairs of files ranked by the code they share (`dolly compare`).
 - [Semantic clones](semantic.md): the experimental embedding pass (macOS).
 - [Research](research.md): the papers behind each algorithm, what became of them, and the tests and benchmarks that
   show it.

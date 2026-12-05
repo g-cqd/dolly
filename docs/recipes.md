@@ -39,10 +39,22 @@ dolly analyze Sources --baseline .ci/baselines/dolly.json --strict
 
 Only new clones fail. Rewrite the baseline when a refactoring removes clones, so they cannot come back unnoticed.
 
+## Find files that are copies of each other
+
+```sh
+dolly compare Sources
+dolly compare ../PackageA/Sources ../PackageB/Sources --relative-to ..
+```
+
+Pairs of files, most similar first, with the share of each found in the other. A file pasted into a bigger one:
+`--metric maximum --minimum-similarity 0.9`. What resembles one file: `--only Sources/Parser.swift --regions`. See
+[comparing files](compare.md).
+
 ## Hunt for clones written in different idioms (macOS)
 
 ```sh
 dolly analyze Sources --semantic --embedding-preset strict
+dolly compare Sources --semantic
 ```
 
 Slow and model-dependent: review the groups by hand, do not gate on them ([semantic clones](semantic.md)).

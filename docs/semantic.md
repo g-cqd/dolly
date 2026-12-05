@@ -14,6 +14,9 @@ dolly analyze --semantic --semantic-max-group 25 .
 It is for hunting, not for gating: it is slow, depends on the model, and on the default model is limited in precision. Review the
 groups by hand.
 
+`dolly compare --semantic` embeds the same functions with the same models and presets, and counts two files' matching
+functions as code they share ([comparing files](compare.md)).
+
 ## Models
 
 - **Default: Apple's on-device `NLContextualEmbedding`.** Nothing to download. It reads English prose, not code, so it recovers

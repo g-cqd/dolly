@@ -366,4 +366,28 @@ let benchmarks: @Sendable () -> Void = {
       blackHole(BenchmarkEntry.allPairsAtThreshold(sets, threshold: 0.8))
     }
   }
+
+  // File comparison: the synthetic corpus's 200 files, candidates by winnowing against every fingerprint-sharing pair.
+  for exhaustive in [false, true] {
+    Benchmark(
+      "compare files 200 synthetic, \(exhaustive ? "every fingerprint-sharing pair" : "winnowing candidates")",
+      configuration: .init(metrics: [.wallClock], maxDuration: .seconds(10), maxIterations: 10)
+    ) { benchmark in
+      for _ in benchmark.scaledIterations {
+        blackHole(await BenchmarkEntry.similarFilePairCount(corpus, exhaustive: exhaustive))
+      }
+    }
+  }
+  // Two 20k-token streams that share the clones `tokens` plants, tiled at 30 tokens.
+  let tilingLeft = BenchmarkEntry.tokens(count: 20_000, alphabet: 400, seed: 21)
+  let tilingRight =
+    BenchmarkEntry.tokens(count: 20_000, alphabet: 400, seed: 22) + tilingLeft.prefix(5_000)
+  Benchmark(
+    "greedy string tiling 2 x 20k tokens",
+    configuration: .init(metrics: algorithmMetrics, maxDuration: .seconds(5))
+  ) { benchmark in
+    for _ in benchmark.scaledIterations {
+      blackHole(BenchmarkEntry.tiledTokenCount(tilingLeft, tilingRight, minimumMatch: 30))
+    }
+  }
 }

@@ -71,10 +71,35 @@ Shared groups: Input (`--config`, `--exclude-path`, `--include-regions`, `--excl
 
 | Options | Default | What it does |
 | --- | --- | --- |
-| `--semantic` |  | Semantic (Type-4) clone detection: embed function snippets and report idiom-level clones the token detectors miss. Opt-in and macOS-only (CoreML/NaturalLanguage); degrades to structural-only elsewhere. |
+| `--semantic` |  | Semantic (Type-4) matching: embed functions and initializers to find code written in other idioms, which the token passes miss. Opt-in and macOS-only (CoreML/NaturalLanguage); elsewhere the token passes run alone. |
 | `--embedding-bundle <embedding-bundle>` |  | Directory with a HuggingFace tokenizer + Core ML model to use for --semantic (higher recall). Default: Apple's on-device NLContextualEmbedding (zero download, macOS 14+). |
 | `--embedding-preset <embedding-preset>` | `balanced` | Threshold preset for --semantic: balanced (default), strict, or loose. |
 | `--semantic-max-group <semantic-max-group>` | `25` | Drop any --semantic clone group larger than this many members (default 25). Huge groups are the embedding-collapse pathology of the zero-download NLContextual model, not real clone families. Set 0 to disable the cap. |
+
+
+## `dolly compare`
+
+Rank pairs of Swift files by how much code they share (default: current directory). How it measures them:
+[comparing files](compare.md).
+
+`dolly compare [<options>] [<paths> ...]`
+
+Shared groups: Input (`--config`, `--exclude-path`, `--include-regions`, `--exclude-regions`, `--define`, `--only`, `--only-from`), Cache (`--cache-path`, `--no-cache`) ([shared options](#shared-options)). `--only` reports the pairs with a file in scope; `--define` has no effect, as on `analyze`.
+
+| Options | Default | What it does |
+| --- | --- | --- |
+| `--format <format>` | `text` | Output format: text (a table, most similar first) or json (with every shared region). |
+| `--relative-to <directory>` |  | Report paths relative to this directory. |
+| `--minimum-match <tokens>` | `30` | The shortest run of tokens that counts as shared (1–10000). |
+| `--minimum-similarity <similarity>` | `0.5` | Report pairs at or above this similarity (0.0–1.0). |
+| `--metric <metric>` | `average` | Similarity to rank and filter by: average (the share of both files' tokens that are shared) or maximum (the larger file share: a file wholly inside a bigger one scores 1). |
+| `--tokens <tokens>` | `normalized` | Compare normalized tokens (identifiers and literals as placeholders, so renamed copies match) or exact ones. |
+| `--regions` |  | List each pair's shared regions under it (text format; json always has them). |
+| `--semantic` |  | Semantic (Type-4) matching: embed functions and initializers to find code written in other idioms, which the token passes miss. Opt-in and macOS-only (CoreML/NaturalLanguage); elsewhere the token passes run alone. |
+| `--embedding-bundle <embedding-bundle>` |  | Directory with a HuggingFace tokenizer + Core ML model to use for --semantic (higher recall). Default: Apple's on-device NLContextualEmbedding (zero download, macOS 14+). |
+| `--embedding-preset <embedding-preset>` | `balanced` | Threshold preset for --semantic: balanced (default), strict, or loose. |
+| `--quiet` |  | Print nothing on stderr but errors. |
+| `--timings` |  | Print the time each phase took on stderr. |
 
 
 ## `dolly rules`
@@ -100,3 +125,5 @@ List every rule, or explain one: `rules <id>` prints its rationale and fix.
   model instead of Apple's default, which reads prose and over-clusters code; `--semantic-max-group` drops oversized
   groups that come from that collapse.
 - **`--define`** is accepted for the shared surface and ignored: dolly compares the tokens of every `#if` clause.
+- **`compare`** ranks files, not regions: `--metric average` for files that are copies of each other, `maximum` for a
+  file pasted into a bigger one; `--tokens exact` for near-verbatim copies only. See [comparing files](compare.md).

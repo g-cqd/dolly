@@ -24,9 +24,10 @@ private func writeStandardError(_ message: String) {
 struct DollyCommand: AsyncParsableCommand {
   static let configuration = CommandConfiguration(
     commandName: ToolInfo.name,
-    abstract: "Duplicate-code detection for Swift: exact, near, and structural clones.",
+    abstract:
+      "Duplicate-code detection for Swift: exact, near, and structural clones, and similar files.",
     version: ToolInfo.version,
-    subcommands: [Analyze.self, Rules.self],
+    subcommands: [Analyze.self, Compare.self, Rules.self],
     defaultSubcommand: Analyze.self
   )
 }
@@ -42,6 +43,9 @@ extension OutputFormat {
 }
 
 extension SemanticPreset: ExpressibleByArgument {}
+extension FileComparisonOptions.Tokens: ExpressibleByArgument {}
+extension FileComparisonOptions.Metric: ExpressibleByArgument {}
+extension FileComparisonFormatter.Format: ExpressibleByArgument {}
 
 struct Analyze: AsyncParsableCommand {
   static let configuration = CommandConfiguration(
@@ -54,30 +58,7 @@ struct Analyze: AsyncParsableCommand {
   @OptionGroup(title: OptionGroupTitle.rules) var rules: RuleOptions
   @OptionGroup(title: OptionGroupTitle.cache) var cache: CacheOptions
 
-  @Flag(
-    name: .long,
-    help: ArgumentHelp(
-      "Semantic (Type-4) clone detection: embed function snippets and report idiom-level clones "
-        + "the token detectors miss. Opt-in and macOS-only (CoreML/NaturalLanguage); degrades to "
-        + "structural-only elsewhere."
-    )
-  )
-  var semantic = false
-
-  @Option(
-    name: .customLong("embedding-bundle"),
-    help: ArgumentHelp(
-      "Directory with a HuggingFace tokenizer + Core ML model to use for --semantic (higher "
-        + "recall). Default: Apple's on-device NLContextualEmbedding (zero download, macOS 14+)."
-    )
-  )
-  var embeddingBundle: String?
-
-  @Option(
-    name: .customLong("embedding-preset"),
-    help: ArgumentHelp("Threshold preset for --semantic: balanced (default), strict, or loose.")
-  )
-  var embeddingPreset: SemanticPreset = .balanced
+  @OptionGroup var semanticFlags: SemanticFlags
 
   @Option(
     name: .customLong("semantic-max-group"),
@@ -99,18 +80,8 @@ struct Analyze: AsyncParsableCommand {
     if let path = output.reportNewSince {
       newSinceBaseline = try baselineOrExit { try Baseline.load(path: path) }
     }
-    var configuration = try loadConfiguration()
-    if let include = input.includeRegions {
-      configuration.includeRegions = include
-    }
-    if let exclude = input.excludeRegions {
-      configuration.excludeRegions = exclude
-    }
-    do {
-      _ = try configuration.regionSelection()
-    } catch {
-      throw ValidationError(error.description)
-    }
+    var configuration = try CorpusInput.configuration(
+      input: input, verbose: output.verbose, note: note)
     if let wanted = rules.rules {
       var settings = configuration.rules
       for name in wanted where RuleID(rawValue: name) == nil {
@@ -123,15 +94,7 @@ struct Analyze: AsyncParsableCommand {
       configuration.rules = settings
     }
     let reportScope = try resolveReportScope()
-    // A path spelled inside the current directory that a link leads out of is not read (a committed
-    // Sources/x.swift -> /etc/passwd handed over in a list of changed files).
-    let current = FileManager.default.currentDirectoryPath
-    let files = try discoverSwiftFiles(configuration: configuration).filter { path in
-      guard SourcePath.escapes(path, root: current) else { return true }
-      writeStandardError("dolly: \(path) leads out of \(current) through a link; not read\n")
-      return false
-    }
-    guard !files.isEmpty else { throw ValidationError(DollyError.noInputs.description) }
+    let files = try CorpusInput.swiftFiles(input: input, configuration: configuration)
     // A non-empty scope that intersects zero corpus files is almost always a
     // misconfiguration (paths relative to the wrong directory, wrong workdir),
     // and it silently reports nothing. Warn loudly; an *empty* scope stays
@@ -146,17 +109,10 @@ struct Analyze: AsyncParsableCommand {
       )
     }
 
-    let semanticOptions: SemanticOptions? =
-      semantic
-      ? SemanticOptions(
-        bundlePath: embeddingBundle,
-        preset: embeddingPreset,
-        maxGroupSize: semanticMaxGroup
-      )
-      : nil
+    let semanticOptions = semanticFlags.options(maxGroupSize: semanticMaxGroup)
     var report = await Analyzer(
       configuration: configuration,
-      cache: cache.noCache ? nil : cacheLocation(),
+      cache: cache.noCache ? nil : CorpusInput.cacheLocation(input: input, cache: cache),
       semantic: semanticOptions,
       reportScope: reportScope
     ).analyze(files: files)
@@ -283,14 +239,7 @@ struct Analyze: AsyncParsableCommand {
       verbose: output.verbose,
       timings: output.timings
     )
-    if !text.isEmpty {
-      print(text)
-    }
-    if output.timings {
-      for (phase, seconds) in report.timings.sorted(by: { $0.key < $1.key }) {
-        note("dolly: timing: \(phase) \(Int((seconds * 1000).rounded())) ms")
-      }
-    }
+    CorpusInput.emit(text, timings: output.timings ? report.timings : nil, note: note)
     var summary = ReportFormatter.summary(report)
     if baselinedCount > 0 {
       summary += "; \(baselinedCount) baselined"
@@ -310,22 +259,6 @@ struct Analyze: AsyncParsableCommand {
   /// A line on stderr, unless `--quiet`.
   private func note(_ line: String) {
     if !output.quiet { writeStandardError(line + "\n") }
-  }
-
-  /// The cache's root (`--cache-path`, or the user cache directory) and the workspace the run serves (ADR-0011).
-  private func cacheLocation() -> CacheLocation {
-    let environment = ProcessInfo.processInfo.environment
-    let root =
-      cache.cachePath.map { SourcePath.absolute($0) }
-      ?? CacheLocation.defaultRoot(
-        tool: ToolInfo.name,
-        environment: environment,
-        home: environment["HOME"] ?? "/tmp"
-      )
-    let workspace =
-      ProjectLayout.discover(paths: input.paths)?.root
-      ?? SourcePath.absolute(input.paths.first ?? ".")
-    return CacheLocation(root: root, workspace: workspace)
   }
 
   func validate() throws {
@@ -368,66 +301,6 @@ struct Analyze: AsyncParsableCommand {
       writeStandardError("dolly: \(error)\n")
       throw ExitCode(ExitStatus.badConfiguration.rawValue)
     }
-  }
-
-  private func loadConfiguration() throws -> Configuration {
-    do {
-      return try loadConfigurationUncaught()
-    } catch let error as ExitCode {
-      throw error
-    } catch {
-      writeStandardError("dolly: \(error)\n")
-      throw ExitCode(ExitStatus.badConfiguration.rawValue)
-    }
-  }
-
-  /// `--config`, or the configuration directory's shared and own files (ADR-0020).
-  private func loadConfigurationUncaught() throws -> Configuration {
-    let resolved = try Configuration.resolve(
-      explicit: input.config,
-      currentDirectory: FileManager.default.currentDirectoryPath,
-      analyzedPaths: input.paths
-    )
-    if output.verbose {
-      for line in resolved.sources.verboseLines(tool: ToolInfo.name) { note(line) }
-    }
-    return resolved.configuration
-  }
-
-  /// Deterministic discovery: directories are walked by `SourceDiscovery`,
-  /// which skips build products and VCS internals and keeps symlinks from
-  /// looping or leaving the directory. Every path — explicit file argument or
-  /// walked entry — is normalized to absolute, because `Finding.path` feeds the
-  /// fingerprint, and a fingerprint that depends on how the corpus was spelled
-  /// on the command line makes baselines unusable across invocation styles.
-  private func discoverSwiftFiles(configuration: Configuration) throws -> [String] {
-    var files: Set<String> = []
-    let fromFile = configuration.pathFilter
-    let commandLine = PathFilter(input.excludePaths, root: FileManager.default.currentDirectoryPath)
-    let isExcluded: @Sendable (String) -> Bool = {
-      fromFile.excludes($0) || commandLine.excludes($0)
-    }
-    for path in input.paths {
-      guard
-        // Resolved first: attributesOfItem does not traverse a final symlink,
-        // so a linked Sources/ would classify as a "file", degrade, and
-        // exit 0 over zero analyzed code.
-        let attributes = try? FileManager.default.attributesOfItem(
-          atPath: URL(fileURLWithPath: path).resolvingSymlinksInPath().path
-        ),
-        let type = attributes[.type] as? FileAttributeType
-      else {
-        throw ValidationError("no such file or directory: \(path)")
-      }
-      if type == .typeDirectory {
-        files.formUnion(
-          SourceDiscovery.swiftFiles(under: path, isExcluded: isExcluded)
-        )
-      } else if !isExcluded(URL(fileURLWithPath: path).path) {
-        files.insert(URL(fileURLWithPath: path).path)
-      }
-    }
-    return files.sorted()
   }
 }
 

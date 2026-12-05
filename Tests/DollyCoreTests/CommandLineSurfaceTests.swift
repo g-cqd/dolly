@@ -226,4 +226,45 @@ import Testing
       #expect(run.output.contains(": note: "), "\(run.output)")
     }
   }
+
+  /// `compare` ranks the copied pair, names both files, and lists the shared run under it with `--regions`.
+  @Test func `compare ranks a copied pair and lists its regions`() throws {
+    try Self.workspace([
+      "Sources/A.swift": Self.body("a"), "Sources/B.swift": Self.body("b"),
+      "Sources/C.swift": "let c = 1\n",
+    ]) { root in
+      let run = try Self.run(
+        ["compare", ".", "--no-cache", "--regions", "--relative-to", "."], in: root)
+      #expect(run.status == 0)
+      let lines = run.output.split(separator: "\n").map(String.init)
+      #expect(lines.first == "average  left  right  longest  files")
+      #expect(lines.count == 3, "\(run.output)")
+      #expect(lines.dropFirst().first?.hasSuffix("Sources/A.swift  Sources/B.swift") == true)
+      #expect(lines.last?.hasPrefix("    tokens  1-14 ~ 1-14") == true, "\(run.output)")
+      #expect(
+        run.errors.contains("dolly: 1 pair(s) at average similarity 0.50 or more among 3 file(s)"))
+    }
+  }
+
+  /// JSON carries both similarities and the options; out-of-range options are usage errors (64).
+  @Test func `compare json and its option ranges`() throws {
+    try Self.workspace(["Sources/A.swift": Self.body("a"), "Sources/B.swift": Self.body("b")]) {
+      root in
+      let run = try Self.run(
+        [
+          "compare", ".", "--no-cache", "--format", "json", "--metric", "maximum", "--tokens",
+          "exact",
+        ],
+        in: root
+      )
+      #expect(run.status == 0)
+      for key in [
+        #""maximumSimilarity""#, #""metric" : "maximum""#, #""tokens" : "exact""#, #""regions""#,
+      ] {
+        #expect(run.output.contains(key), "missing \(key)")
+      }
+      #expect(try Self.run(["compare", ".", "--minimum-match", "0"], in: root).status == 64)
+      #expect(try Self.run(["compare", ".", "--minimum-similarity", "1.5"], in: root).status == 64)
+    }
+  }
 }

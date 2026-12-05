@@ -76,9 +76,13 @@ the measurement behind it; **not-applicable** why the problem does not arise; **
 
 ### Schleimer, Wilkerson & Aiken 2003, Winnowing: Local Algorithms for Document Fingerprinting
 
-- status: rejected
-- reason: proposed in analyzerkit's survey as a low-memory pre-filter for corpora whose suffix array would not fit in RAM. The suffix array of 200k tokens builds in 6.5 ms with a bit-packed type array, and the 6.5 M-line corpus runs in memory, so there is no ceiling to relieve.
-- benchmark: `Benchmarks/Benchmarks/DollyBenchmarks/DollyBenchmarks.swift` "suffix array SA-IS 200k tokens"
+- status: applied
+- applied: `Sources/DollyCore/Comparison/Winnowing.swift` "the minimum (the rightmost on a tie)"
+- test: `Tests/DollyCoreTests/FileComparisonTests.swift` "winnowing keeps the minimum of every window, as brute force does"
+- challenge: `Tests/DollyCoreTests/FileComparisonTests.swift` "winnowing keeps the minimum of every window": expiring a window's minimum one position late fails it with 212 issues. "a shared run of window plus gram minus one tokens always shares a fingerprint" checks the guarantee the candidates rely on.
+- benchmark: `Benchmarks/Benchmarks/DollyBenchmarks/DollyBenchmarks.swift` "winnowing candidates"
+- leveraged: `Sources/DollyCore/Comparison/FileSimilarityDetector.swift` "Winnowing.fingerprints("
+- recommends: applied to `dolly compare`, which must not tile every pair of files: grams of half the minimum match and windows of the rest, so a shared run of `--minimum-match` tokens always leaves a shared fingerprint. Not used by `analyze`, where analyzerkit's survey proposed it as a low-memory pre-filter for corpora whose suffix array would not fit in RAM: the suffix array of 200k tokens builds in 6.5 ms with a bit-packed type array, and the 6.5 M-line corpus runs in memory, so there is no ceiling to relieve (`Benchmarks/Benchmarks/DollyBenchmarks/DollyBenchmarks.swift` "suffix array SA-IS 200k tokens").
 
 ### Broder 1997, On the Resemblance and Containment of Documents (MinHash)
 
@@ -95,6 +99,63 @@ the measurement behind it; **not-applicable** why the problem does not arise; **
 
 - status: not-applicable
 - reason: also a MinHash signature compression, cited by analyzerkit's survey; dolly has no signatures to compress.
+
+## File comparison: `dolly compare`
+
+### Wise 1993, Running Karp-Rabin Matching and Greedy String Tiling
+
+- status: applied
+- applied: `Sources/DollyCore/Comparison/GreedyStringTiling.swift` "Greedy string tiling (Wise 1993) with Karp-Rabin lookup"
+- test: `Tests/DollyCoreTests/FileComparisonTests.swift` "tiling equals Wise's published loop on 400 random pairs"
+- challenge: `Tests/DollyCoreTests/FileComparisonTests.swift` "tiling equals Wise's published loop": skipping a start whose left neighbours agree even when one of them is already tiled fails it with 77 issues.
+- benchmark: `Benchmarks/Benchmarks/DollyBenchmarks/DollyBenchmarks.swift` "greedy string tiling 2 x 20k tokens"
+- leveraged: `Sources/DollyCore/Comparison/FileSimilarityDetector.swift` "GreedyStringTiling.tiles("
+- recommends: tile the longest common run of unmarked tokens first, then the next, down to a minimum match, finding runs through Karp-Rabin hashes of that length. A token belongs to one tile, so a reordered copy counts in full and a repeated block is not counted twice. dolly also extends a run only from its left end, so each diagonal is walked once a pass, and lets no gram found more than 64 times in one file seed a run (a table's rows would each be tried against every other, every pass): with their generated tables, the Aemi packages compare in 0.5 s instead of 27.7 s, with the same 42 pairs. The test holds the uncapped tiling to the published loop. Basser Department of Computer Science, University of Sydney, technical report 463.
+
+### Prechelt, Malpohl & Philippsen 2002, Finding Plagiarisms among a Set of Programs with JPlag
+
+- status: applied
+- applied: `Sources/DollyCore/Comparison/FileComparison.swift` "JPlag's average similarity"
+- test: `Tests/DollyCoreTests/FileComparisonTests.swift` "a file inside a bigger one: maximum similarity 1, average below it"
+- challenge: `Tests/DollyCoreTests/FileComparisonTests.swift` "a file inside a bigger one": taking the smaller of the two shares as the maximum similarity fails it with 1 issue.
+- benchmark: n/a: the two similarities are arithmetic over the tiled counts; the tiling is measured under Wise 1993 above.
+- leveraged: `Sources/DollyCore/Comparison/FileSimilarityDetector.swift` "pair.similarity(by: options.metric)"
+- recommends: compare token streams by greedy string tiling with a minimum match, and rank by the average similarity `2 × shared / (a + b)` or the maximum, `shared / min(a, b)`. JPlag's own Swift front end has a minimum match of 8 of its tokens, each a declaration or statement element; dolly's tokens are lexemes, and its default of 30 sits between that and Dolos' 39 (23-grams in windows of 17): on the Aemi packages, 15 reports 176 pairs, 30 reports 42, 50 reports 23. J.UCS 8(11). JPlag's later defences against deliberate obfuscation are under Sağlam 2024 below.
+
+### Maertens et al. 2022, Dolos: Language-Agnostic Plagiarism Detection in Source Code
+
+- status: applied
+- applied: `Sources/DollyCore/Comparison/FileSimilarityDetector.swift` "Dolos' maximum"
+- test: `Tests/DollyCoreTests/FileComparisonTests.swift` "candidates hold every pair that tiling every pair keeps"
+- challenge: `Tests/DollyCoreTests/FileComparisonTests.swift` "candidates hold every pair": asking the fingerprint estimate of the larger file instead of the smaller fails it with 25 issues.
+- benchmark: `Benchmarks/Benchmarks/DollyBenchmarks/DollyBenchmarks.swift` "every fingerprint-sharing pair"
+- leveraged: `Sources/DollyCore/Analyzer.swift` "FileSimilarityDetector(options: options)"
+- recommends: index every file's winnowed fingerprints, report the pairs that share them with their similarity, total overlap and longest fragment, and ignore a fingerprint found in more than a given number of files (`-m`) as template code. dolly keeps the index, the cap (100 files) and the longest fragment, and measures each candidate by tiling rather than by counting fingerprints. On the Aemi packages (1,907 files with generated ones, `Tests/DollyCoreTests/FileComparisonRecallTests.swift`), the defaults measure 605 of the 32,747 pairs that share a fingerprint, in 0.09 s against 1.6 s, and find all 42 pairs measuring all of them finds; the filter misses pairs whose only shared run is an idiom at lower floors (2 of 97 at average 0.3) and with the maximum metric (1 of 109 at 0.5, 19 of 235 at 0.3). Journal of Computer Assisted Learning 38(4).
+
+### Khattab & Zaharia 2020, ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT
+
+- status: applied
+- applied: `Sources/DollyCore/Comparison/SemanticFileMatching.swift` "one vector per function"
+- test: `Tests/DollyCoreTests/FileComparisonTests.swift` "functions matched by embeddings count as shared in both files"
+- challenge: `Tests/DollyCoreTests/FileComparisonTests.swift` "functions matched by embeddings count as shared": counting a match in the left file only fails it with 2 issues.
+- benchmark: n/a: the cost is the embedding, one inference per function, which `--semantic` already pays and measures ("end-to-end analyze --semantic (NLContextual)"); the matching reads the accepted neighbour pairs once.
+- leveraged: `Sources/DollyCore/Analyzer.swift` "SemanticFileMatching.matches("
+- recommends: late interaction: keep one vector per unit and match units across the two sides, instead of pooling each side into one vector. dolly keeps one vector per function, never one per file, and a function matches when a nearest neighbour (the HNSW index above) passes the `--semantic` gates. SIGIR 2020.
+
+### Zhang, Kishore, Wu, Weinberger & Artzi 2020, BERTScore: Evaluating Text Generation with BERT
+
+- status: applied
+- applied: `Sources/DollyCore/Comparison/SemanticFileMatching.swift` "as BERTScore's recall is the share of"
+- test: `Tests/DollyCoreTests/FileComparisonTests.swift` "functions matched by embeddings count as shared in both files"
+- challenge: `Tests/DollyCoreTests/FileComparisonTests.swift` "functions matched by embeddings count as shared": counting a match in the left file only fails it with 2 issues, the right file's share staying at 0.
+- benchmark: n/a: arithmetic over the matched token ranges.
+- leveraged: `Sources/DollyCore/Comparison/FileSimilarityDetector.swift` "semantic: semantic[key] ?? []"
+- recommends: score two texts by matching each token to its most similar counterpart, recall over one side and precision over the other, weighted by IDF. dolly weights each function by its tokens and counts it only when its match clears the gates, not by its soft cosine, so the semantic share adds to the tiled share in one unit, tokens, and two files' shares stay a recall each way. ICLR 2020.
+
+### Sağlam, Brödel, Schmid & Hahner 2024, Detecting Automatic Software Plagiarism via Token Sequence Normalization
+
+- status: not-applicable
+- reason: JPlag's defence against automated obfuscation normalizes the token stream through a dependence graph, so inserted dead statements and reordered independent ones no longer break matches; the same group's subsequence match merging joins matches across small gaps. Both answer an author hiding a copy. `dolly compare` looks for duplication nobody hid: its copies drift by edits, which tiling at 30 tokens follows, and merging would count the tokens of every gap as shared. `--semantic` covers rewrites that keep the behaviour. ICSE 2024.
 
 ## Semantic clones: nearest neighbours
 

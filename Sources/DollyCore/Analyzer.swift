@@ -67,6 +67,52 @@ public struct Analyzer: Sendable {
 
     var report = AnalysisReport()
     report.analyzedFileCount = files.count
+    guard let (prepared, scanned) = await prepare(files: files, into: &report) else {
+      return report
+    }
+
+    // Clone detection is whole-corpus by construction: a region is a clone
+    // because a match exists *elsewhere in the corpus*. Running the engine over
+    // a partially-read corpus would drop real clones and surface intra-subset
+    // ones the whole corpus attributes differently, so a cancelled run reports
+    // nothing rather than something wrong.
+    if Task.isCancelled {
+      var cancelled = AnalysisReport()
+      cancelled.wasCancelled = true
+      return cancelled
+    }
+
+    await runEngine(over: prepared, into: &report)
+    report.findings.sort()
+    report.timings = [
+      "scan": Self.seconds(scanned - started),
+      "detect": Self.seconds(ContinuousClock.now - scanned),
+    ]
+
+    // Re-check AFTER the engine: cancellation landing mid-engine truncates
+    // frontier expansion, so clone groups come back split or missing — a
+    // partial report that would otherwise be emitted as a complete one.
+    if Task.isCancelled {
+      var cancelled = AnalysisReport()
+      cancelled.wasCancelled = true
+      return cancelled
+    }
+
+    // Anchor fingerprints to the repository, not to this machine's checkout path
+    // or to whether the caller remembered --relative-to. Display is a separate
+    // concern, handled by PathPresentation.
+    if let root = RepositoryRoot.common(of: files) {
+      report = report.fingerprintsAnchored(to: root)
+    }
+    return report
+  }
+
+  /// Reads, parses and classifies the (canonical) `files`, recording in `report` what could not be read; returns the
+  /// prepared files and when the scan ended, or nil when the scan stopped, with `report` replaced by the stopped run's.
+  private func prepare(
+    files: [String],
+    into report: inout AnalysisReport
+  ) async -> (files: [PreparedFile], scanned: ContinuousClock.Instant)? {
     // Regions come from the project first (ADR-0024); the project's part is joined per run to the content's part the
     // cache keeps, since a manifest can change without the file changing.
     let classification =
@@ -85,11 +131,13 @@ public struct Analyzer: Sendable {
     } catch let limit as JobLimits.Exceeded {
       var stopped = AnalysisReport()
       stopped.limitReached = limit.description
-      return stopped
+      report = stopped
+      return nil
     } catch {
       var cancelled = AnalysisReport()
       cancelled.wasCancelled = true
-      return cancelled
+      report = cancelled
+      return nil
     }
     let scanned = ContinuousClock.now
     if let failure = scan.cacheLoadFailure { report.cacheNote = failure }
@@ -131,40 +179,70 @@ public struct Analyzer: Sendable {
         if file.cacheHit { report.cacheHits += 1 } else { report.cacheMisses += 1 }
       }
     }
+    return (prepared, scanned)
+  }
 
-    // Clone detection is whole-corpus by construction: a region is a clone
-    // because a match exists *elsewhere in the corpus*. Running the engine over
-    // a partially-read corpus would drop real clones and surface intra-subset
-    // ones the whole corpus attributes differently, so a cancelled run reports
-    // nothing rather than something wrong.
+  /// `dolly compare`: the pairs of `files` that share at least `options.minimumSimilarity` of their tokens, read and
+  /// scoped as `analyze(files:)` reads them (cache, regions, generated files left out). With a report scope, only
+  /// pairs with a file in it are compared. The `semantic` options of this analyzer add the functions whose embeddings
+  /// match to what two files share.
+  public func compare(files: [String], options: FileComparisonOptions) async -> FileComparisonReport
+  {
+    let files = SourcePath.canonicalized(files)
+    let started = ContinuousClock.now
+    var report = FileComparisonReport()
+    report.analyzedFileCount = files.count
+    var scan = AnalysisReport()
+    guard let (allPrepared, scanned) = await prepare(files: files, into: &scan) else {
+      report.limitReached = scan.limitReached
+      report.wasCancelled = scan.wasCancelled
+      return report
+    }
+    report.degradedFiles = scan.degradedFiles
+    let prepared = inSelectedRegions(allPrepared).files
+    report.comparedFileCount = prepared.count
+    let corpus = CorpusAssembler.assemble(files: prepared.map(\.tokens))
+    var semanticMatches: [UInt64: [SemanticSpanMatch]] = [:]
+    let embedding = ContinuousClock.now
+    if let semantic {
+      switch await SemanticDiscovery.resolveProvider(semantic) {
+      case .unavailable(let note):
+        report.semanticNote = note
+      case .ready(let provider):
+        do {
+          let outcome = try await SemanticFileMatching.matches(
+            in: corpus.sequences,
+            provider: provider,
+            options: semantic
+          )
+          semanticMatches = outcome.matches
+          report.semanticNote =
+            "semantic: embedded \(outcome.snippetCount) function(s) via \(provider.providerName), "
+            + "\(outcome.edgeCount) match(es) across \(outcome.matches.count) file pair(s)"
+        } catch {
+          report.semanticNote = "semantic: embedding failed (\(error)); token runs only"
+        }
+      }
+    }
+    let embedded = ContinuousClock.now
+    let result = await FileSimilarityDetector(options: options).compare(
+      corpus.sequences,
+      semantic: semanticMatches,
+      scope: reportScope?.files
+    )
+    // Like analyze: a comparison cut short is not reported as a complete one.
     if Task.isCancelled {
-      var cancelled = AnalysisReport()
+      var cancelled = FileComparisonReport()
       cancelled.wasCancelled = true
       return cancelled
     }
-
-    await runEngine(over: prepared, into: &report)
-    report.findings.sort()
+    report.pairs = result.pairs
+    report.candidatePairCount = result.candidateCount
     report.timings = [
       "scan": Self.seconds(scanned - started),
-      "detect": Self.seconds(ContinuousClock.now - scanned),
+      "compare": Self.seconds(embedding - scanned) + Self.seconds(ContinuousClock.now - embedded),
     ]
-
-    // Re-check AFTER the engine: cancellation landing mid-engine truncates
-    // frontier expansion, so clone groups come back split or missing — a
-    // partial report that would otherwise be emitted as a complete one.
-    if Task.isCancelled {
-      var cancelled = AnalysisReport()
-      cancelled.wasCancelled = true
-      return cancelled
-    }
-
-    // Anchor fingerprints to the repository, not to this machine's checkout path
-    // or to whether the caller remembered --relative-to. Display is a separate
-    // concern, handled by PathPresentation.
-    if let root = RepositoryRoot.common(of: files) {
-      report = report.fingerprintsAnchored(to: root)
-    }
+    if semantic != nil { report.timings["embed"] = Self.seconds(embedded - embedding) }
     return report
   }
 
@@ -272,10 +350,10 @@ public struct Analyzer: Sendable {
     (try? configuration.regionSelection()) ?? .none
   }
 
-  /// Run the duplication engine across the corpus and partition results
-  /// into findings and suppressed findings.
-  private func runEngine(over allPrepared: [PreparedFile], into report: inout AnalysisReport) async
-  {
+  /// The files the run's regions keep, and how many generated files were left out.
+  private func inSelectedRegions(
+    _ allPrepared: [PreparedFile]
+  ) -> (files: [PreparedFile], generatedDropped: Int) {
     // Nobody edits a generated file, and generators repeat themselves by
     // design: generated files are left out of the corpus — unless
     // `--include generated` asks for them checked like any other.
@@ -287,7 +365,15 @@ public struct Analyzer: Sendable {
       if file.context.isGenerated && !regionSelection.isIncluded(.generated) { return false }
       return true
     }
-    let generatedCount = generatedDropped
+    return (prepared, generatedDropped)
+  }
+
+  /// Run the duplication engine across the corpus and partition results
+  /// into findings and suppressed findings.
+  private func runEngine(over allPrepared: [PreparedFile], into report: inout AnalysisReport) async
+  {
+    let regionSelection = self.regionSelection
+    let (prepared, generatedCount) = inSelectedRegions(allPrepared)
     var previewGroupCount = 0
     defer {
       report.contextNote = ProjectWeighting.note(

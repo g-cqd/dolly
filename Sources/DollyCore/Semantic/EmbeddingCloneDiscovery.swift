@@ -45,6 +45,15 @@ struct EmbeddingCloneDiscovery: Sendable {
     self.hnswConfiguration = hnswConfiguration
   }
 
+  /// The accepted snippet pairs and every snippet's embedding: the edges
+  /// `discover` clusters, and `dolly compare --semantic` reads per file pair.
+  struct Edges: Sendable {
+    /// One embedding per snippet, in snippet order.
+    let vectors: [[Float]]
+    /// `(i, j, cosine)` with `i < j`, each pair once, in discovery order.
+    let pairs: [(Int, Int, Float)]
+  }
+
   /// Discover clone groups via embedding-based ANN search with complete-linkage
   /// clique clustering and optional IDF-Jaccard + AST-shape structural gating.
   func discover(
@@ -56,11 +65,70 @@ struct EmbeddingCloneDiscovery: Sendable {
     minStructuralSimilarity: Double = 0.0,
     maxGroupSize: Int = 0
   ) async throws -> [CloneGroup] {
-    guard snippets.count >= 2, k > 0, provider.embeddingDimension > 0 else { return [] }
+    guard
+      let edges = try await edges(
+        snippets: snippets,
+        provider: provider,
+        k: k,
+        similarityThreshold: similarityThreshold,
+        minTokenOverlap: minTokenOverlap,
+        minStructuralSimilarity: minStructuralSimilarity
+      )
+    else { return [] }
+    let vectors = edges.vectors
+    let pairs = edges.pairs
+
+    guard !pairs.isEmpty else { return [] }
+
+    // Complete-linkage greedy clique clustering sorted by descending edge similarity:
+    // every member added to a clique must have an accepted similarity edge to ALL existing
+    // members of that clique — eliminating transitive chaining false positives (`A~B, B~C, A!~C`)!
+    let cliques = Self.completeLinkageCliques(
+      pairs: pairs, vectors: vectors, similarityThreshold: similarityThreshold)
+
+    var groups: [CloneGroup] = []
+    groups.reserveCapacity(cliques.count)
+    for clique in cliques {
+      if maxGroupSize > 0, clique.members.count > maxGroupSize { continue }
+      let clones = clique.members.map { idx -> Clone in
+        let snippet = snippets[idx]
+        return Clone(
+          file: snippet.file,
+          startLine: snippet.startLine,
+          endLine: snippet.endLine,
+          tokenCount: snippet.tokenCount,
+          codeSnippet: snippet.code
+        )
+      }
+      let fingerprint = "embedding-" + clique.members.map(String.init).joined(separator: "-")
+      groups.append(
+        CloneGroup(
+          type: .semantic,
+          clones: clones,
+          similarity: clique.averageSimilarity,
+          fingerprint: fingerprint
+        )
+      )
+    }
+    return groups
+  }
+
+  /// Embed `snippets` and keep the nearest-neighbour pairs that pass every gate: cosine >= `similarityThreshold`,
+  /// IDF-weighted token Jaccard >= `minTokenOverlap`, AST-shape cosine >= `minStructuralSimilarity` (the last two
+  /// off at 0). Overlapping snippets of one file are never paired. Nil when nothing could be embedded.
+  func edges(
+    snippets: [EmbeddingSnippet],
+    provider: any SemanticEmbeddingProvider,
+    k: Int,
+    similarityThreshold: Double,
+    minTokenOverlap: Double,
+    minStructuralSimilarity: Double
+  ) async throws -> Edges? {
+    guard snippets.count >= 2, k > 0, provider.embeddingDimension > 0 else { return nil }
 
     let cleanedTexts = snippets.map { ASTShapeHistogram.stripLeadingBoilerplate($0.code) }
     let vectors = try await provider.embed(snippets: cleanedTexts)
-    guard vectors.count == snippets.count else { return [] }
+    guard vectors.count == snippets.count else { return nil }
 
     var index = HNSWIndex<Int>(
       dimension: provider.embeddingDimension,
@@ -106,39 +174,7 @@ struct EmbeddingCloneDiscovery: Sendable {
       }
     }
 
-    guard !pairs.isEmpty else { return [] }
-
-    // Complete-linkage greedy clique clustering sorted by descending edge similarity:
-    // every member added to a clique must have an accepted similarity edge to ALL existing
-    // members of that clique — eliminating transitive chaining false positives (`A~B, B~C, A!~C`)!
-    let cliques = Self.completeLinkageCliques(
-      pairs: pairs, vectors: vectors, similarityThreshold: similarityThreshold)
-
-    var groups: [CloneGroup] = []
-    groups.reserveCapacity(cliques.count)
-    for clique in cliques {
-      if maxGroupSize > 0, clique.members.count > maxGroupSize { continue }
-      let clones = clique.members.map { idx -> Clone in
-        let snippet = snippets[idx]
-        return Clone(
-          file: snippet.file,
-          startLine: snippet.startLine,
-          endLine: snippet.endLine,
-          tokenCount: snippet.tokenCount,
-          codeSnippet: snippet.code
-        )
-      }
-      let fingerprint = "embedding-" + clique.members.map(String.init).joined(separator: "-")
-      groups.append(
-        CloneGroup(
-          type: .semantic,
-          clones: clones,
-          similarity: clique.averageSimilarity,
-          fingerprint: fingerprint
-        )
-      )
-    }
-    return groups
+    return Edges(vectors: vectors, pairs: pairs)
   }
 
   private struct Clique {

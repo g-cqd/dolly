@@ -225,4 +225,28 @@ import SwiftSyntax
     }
     return out
   }
+
+  // MARK: File comparison (docs/compare.md)
+
+  /// `dolly compare` over a prepared corpus at the default options: winnowing candidates, then tiling. `exhaustive`
+  /// measures every pair that shares a fingerprint instead, the baseline the candidate filter replaces.
+  public static func similarFilePairCount(_ corpus: BenchmarkTokenCorpus, exhaustive: Bool) async
+    -> Int
+  {
+    let detector =
+      exhaustive
+      ? FileSimilarityDetector(options: .default, maximumFileFrequency: .max, estimateSlack: 0)
+      : FileSimilarityDetector(options: .default)
+    return await detector.compare(corpus.corpus.sequences).pairs.count
+  }
+
+  /// Greedy string tiling (Wise 1993) of two token streams: the tokens their tiles cover.
+  public static func tiledTokenCount(_ left: [Int32], _ right: [Int32], minimumMatch: Int) -> Int {
+    GreedyStringTiling.tiles(
+      left.map { UInt32(bitPattern: $0) },
+      right.map { UInt32(bitPattern: $0) },
+      minimumMatch: minimumMatch
+    )
+    .reduce(0) { $0 + $1.length }
+  }
 }
