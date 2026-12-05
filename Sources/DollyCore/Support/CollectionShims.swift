@@ -1,3 +1,5 @@
+internal import SourceCorpus
+
 //  CollectionShims.swift
 //  dolly
 //
@@ -6,21 +8,9 @@
 //  `uniqued(on:)`, `keyed(by:)`, `Deque`), so the engine has zero external
 //  dependencies beyond SwiftSyntax.
 
-/// Splits `0..<totalCount` into consecutive ranges of at most `chunkSize`
-/// elements. Replaces `chunks(ofCount:)` at call sites that slice arrays
-/// or integer ranges.
+/// Splits `0 ..< totalCount` into consecutive ranges of at most `chunkSize` elements, via `SourceCorpus.CollectionUtilities`.
 func chunkedRanges(totalCount: Int, chunkSize: Int) -> [Range<Int>] {
-  guard totalCount > 0 else { return [] }
-  let size = max(1, chunkSize)
-  var ranges: [Range<Int>] = []
-  ranges.reserveCapacity((totalCount + size - 1) / size)
-  var start = 0
-  while start < totalCount {
-    let end = min(start + size, totalCount)
-    ranges.append(start..<end)
-    start = end
-  }
-  return ranges
+  CollectionUtilities.chunkedRanges(count: totalCount, chunkSize: chunkSize)
 }
 
 extension Array {

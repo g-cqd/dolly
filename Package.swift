@@ -23,18 +23,18 @@ let package = Package(
     .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2"),
     .package(
       url: "https://github.com/g-cqd/Aemi.git",
-      revision: "b86504c0479f3e566490e447febc8d70a621822b"),
+      revision: "3f1a8630486aded74a342b16cd6110d159ea6531"),
     .package(
       url: "https://github.com/g-cqd/AnalyzerKit.git",
-      revision: "41227dd7142c1f05993f4173dd7b07ff89337a88"
+      revision: "908dcb049474226d25043a7d935ea33e0b59d37e"
     ),
     .package(
       url: "https://github.com/g-cqd/AemiProtobuf.git",
-      revision: "6813c56fddf7cd43787bc5e8225fa242f64c91db"
+      revision: "58e64a2a9950f352ef81b392d78506a4d7fb4f88"
     ),
     .package(
       url: "https://github.com/g-cqd/AemiJSON.git",
-      revision: "c8279962315caa365e273f85da512b64ac046e6b"
+      revision: "90e30b91b77934231a1ae14ffe7d379f533a913e"
     ),
   ],
   targets: [
@@ -77,7 +77,9 @@ let package = Package(
     .testTarget(
       name: "DollyCoreTests",
       dependencies: [
-        "DollyCore", .product(name: "AemiKernel", package: "Aemi"),
+        "DollyCore",
+        .product(name: "AnalyzerTestKit", package: "AnalyzerKit"),
+        .product(name: "AemiKernel", package: "Aemi"),
         .product(name: "ControlFlow", package: "AnalyzerKit"),
         .product(name: "SourceCorpus", package: "AnalyzerKit"),
         .product(name: "WordPiece", package: "AnalyzerKit"),
