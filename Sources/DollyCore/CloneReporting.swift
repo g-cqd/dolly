@@ -1,3 +1,4 @@
+internal import ReportSupport
 //  CloneReporting.swift
 //  dolly
 //

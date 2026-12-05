@@ -1,18 +1,9 @@
 public import ProjectModel
+public import ReportSupport
 
 /// A location related to a finding — for clone groups, one per group
 /// member beyond the anchor.
-public struct RelatedLocation: Sendable, Equatable, Codable {
-  public let path: String
-  public let line: Int
-  public let column: Int
-
-  public init(path: String, line: Int, column: Int) {
-    self.path = path
-    self.line = line
-    self.column = column
-  }
-}
+public typealias RelatedLocation = ReportSupport.RelatedLocation
 
 /// A single diagnostic produced by a rule.
 public struct Finding: Sendable, Equatable {
