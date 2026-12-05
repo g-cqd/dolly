@@ -22,20 +22,11 @@ extension FindingBaseline where Finding == DollyCore.Finding {
   // MARK: - Persistence (versioned JSON, deterministic ordering)
 
   public static func load(path: String) throws(DollyError) -> Self {
-    let data = try BoundedFileReader.read(path: path)
-    do {
-      return try Self(decoding: data)
-    } catch {
-      throw .configurationInvalid(path: path, detail: error.description)
-    }
+    try load(path: path, as: DollyError.self)
   }
 
   public func write(path: String) throws(DollyError) {
-    do {
-      try encoded(tool: ToolInfo.name).write(to: URL(fileURLWithPath: path), options: .atomic)
-    } catch {
-      throw .configurationUnreadable(path: path, underlying: String(describing: error))
-    }
+    try write(path: path, tool: ToolInfo.name, as: DollyError.self)
   }
 }
 
