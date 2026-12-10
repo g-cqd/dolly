@@ -278,4 +278,29 @@ import Testing
     #expect(SemanticPreset.strict.thresholds.cosine == 0.90)
     #expect(SemanticPreset.loose.thresholds.cosine == 0.80)
   }
+
+  @Test("TurboQuantIndex fast path discovers exact 128d semantic clones deterministically")
+  func turboQuantFastPath128d() async throws {
+    let pairA = "func computeInvoiceTotal(items: [Double], taxRate: Double) -> Double { items.reduce(0, +) * (1 + taxRate) }"
+    let pairB = "func parseIsoTimestamp(raw: String, calendar: Calendar) -> Date? { ISO8601DateFormatter().date(from: raw) }"
+    var snippets: [EmbeddingSnippet] = (0 ..< 64).map { i in
+      EmbeddingSnippet(
+        file: "F\(i).swift", startLine: 1, endLine: 10, tokenCount: 20,
+        code: "func uniqueHandler\(i)(alpha\(i): Int, beta\(i): String) { print(\(i), alpha\(i), beta\(i)) }")
+    }
+    snippets[0] = EmbeddingSnippet(file: "A0.swift", startLine: 1, endLine: 10, tokenCount: 25, code: pairA)
+    snippets[1] = EmbeddingSnippet(file: "A1.swift", startLine: 1, endLine: 10, tokenCount: 25, code: pairA)
+    snippets[30] = EmbeddingSnippet(file: "B0.swift", startLine: 1, endLine: 10, tokenCount: 25, code: pairB)
+    snippets[31] = EmbeddingSnippet(file: "B1.swift", startLine: 1, endLine: 10, tokenCount: 25, code: pairB)
+
+    let groups = try await EmbeddingCloneDiscovery().discover(
+      snippets: snippets,
+      provider: DeterministicEmbeddingProvider(dimension: 128),
+      k: 5,
+      similarityThreshold: 0.95)
+    let pairs = Set(groups.map { Set($0.clones.map(\.file)) })
+    #expect(pairs.contains(Set(["A0.swift", "A1.swift"])))
+    #expect(pairs.contains(Set(["B0.swift", "B1.swift"])))
+    #expect(groups.count == 2)
+  }
 }

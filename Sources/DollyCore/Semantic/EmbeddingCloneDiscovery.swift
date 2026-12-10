@@ -17,6 +17,7 @@
 //       collapsing unrelated functions into false-positive mega-clusters.
 
 internal import AemiKernel
+internal import AemiVector
 import SemanticEmbedding
 
 #if canImport(FoundationEssentials)
@@ -130,13 +131,8 @@ struct EmbeddingCloneDiscovery: Sendable {
     let vectors = try await provider.embed(snippets: cleanedTexts)
     guard vectors.count == snippets.count else { return nil }
 
-    var index = HNSWIndex<Int>(
-      dimension: provider.embeddingDimension,
-      configuration: hnswConfiguration
-    )
-    for (i, vector) in vectors.enumerated() {
-      index.insert(id: i, vector: vector)
-    }
+    let neighborLists = nearestNeighbors(
+      vectors: vectors, dimension: provider.embeddingDimension, k: k)
 
     let tokenSets: [Set<String>] =
       minTokenOverlap > 0 ? cleanedTexts.map(TokenJaccard.tokenSet) : []
@@ -149,8 +145,7 @@ struct EmbeddingCloneDiscovery: Sendable {
     var seenPair = Set<UInt64>()
 
     for i in 0..<snippets.count {
-      let results = index.search(query: vectors[i], k: k + 1)
-      for result in results {
+      for result in neighborLists[i] {
         let j = result.id
         if j == i { continue }
         if shouldSkipPair(snippets[i], snippets[j]) { continue }
@@ -175,6 +170,48 @@ struct EmbeddingCloneDiscovery: Sendable {
     }
 
     return Edges(vectors: vectors, pairs: pairs)
+  }
+
+  /// Uses `AemiVector.TurboQuantIndex` (`SMMLA batch2`, deterministic, ~7.6x smaller than F32, zero
+  /// graph-build overhead) for real embedding dimensions (`8 | dim`, `>= 32` snippets), with exact
+  /// cosine verification on the top shortlist; falls back to `HNSWIndex` for tiny/non-multiple-of-8 dims.
+  private func nearestNeighbors(
+    vectors: [[Float]], dimension: Int, k: Int
+  ) -> [[(id: Int, similarity: Float)]] {
+    if dimension >= 8, dimension <= BlockHadamardRotation.maxDimension,
+      dimension % 8 == 0, vectors.count >= 32
+    {
+      let unitVectors = vectors.map { v -> [Float] in
+        var copy = v
+        VectorMath.normalizeInPlace(&copy)
+        return copy
+      }
+      if let tq = try? TurboQuantIndex.build(
+        vectors: unitVectors, bitWidth: 4, centered: true, includeSignPlane: false),
+        let batch = try? tq.searchBatch(
+          queries: unitVectors,
+          topK: min(k * 2 + 2, vectors.count),
+          mode: .full(rescoreFactor: 4))
+      {
+        return batch.enumerated().map { (i, hits) in
+          hits.map { hit -> (id: Int, similarity: Float) in
+            let j = Int(hit.id)
+            return (j, VectorMath.dot(unitVectors[i], unitVectors[j]))
+          }
+          .sorted { $0.similarity > $1.similarity }
+          .prefix(k + 1)
+          .map { $0 }
+        }
+      }
+    }
+
+    var index = HNSWIndex<Int>(dimension: dimension, configuration: hnswConfiguration)
+    for (i, vector) in vectors.enumerated() {
+      index.insert(id: i, vector: vector)
+    }
+    return vectors.map { q in
+      index.search(query: q, k: k + 1).map { ($0.id, $0.similarity) }
+    }
   }
 
   private struct Clique {

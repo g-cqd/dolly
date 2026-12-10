@@ -23,7 +23,10 @@ let package = Package(
     .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2"),
     .package(
       url: "https://github.com/g-cqd/Aemi.git",
-      from: "0.1.0"),
+      from: "0.1.5"),
+    .package(
+      url: "https://github.com/g-cqd/AemiSearch.git",
+      from: "0.2.1"),
     .package(
       url: "https://github.com/g-cqd/AnalyzerKit.git",
       revision: "6fd951592fc43f5b5400d386f0926d9aae3cf1f6"
@@ -44,6 +47,7 @@ let package = Package(
         .product(name: "SwiftSyntax", package: "swift-syntax"),
         .product(name: "SwiftParser", package: "swift-syntax"),
         .product(name: "AemiKernel", package: "Aemi"),
+        .product(name: "AemiVector", package: "AemiSearch"),
         .product(name: "ProjectModel", package: "AnalyzerKit"),
         .product(name: "CorpusScan", package: "AnalyzerKit"),
         .product(name: "AnalyzerConfiguration", package: "AnalyzerKit"),
