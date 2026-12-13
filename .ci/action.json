@@ -17,7 +17,12 @@
       "/Package.swift",
       "Sources/**",
       "Tests/DollyCoreTests/*.swift"
-    ]
+    ],
+    "rules": {
+      "presets": [
+        "no-gcd"
+      ]
+    }
   },
   "release": {
     "executables": [
@@ -25,12 +30,6 @@
     ]
   },
   "commands": [
-    {
-      "id": "no-gcd",
-      "run": "Scripts/no-gcd.sh",
-      "after": "quality",
-      "title": "Quality · GCD Ban"
-    },
     {
       "id": "self-analysis",
       "run": "swift run dolly analyze Sources --strict --no-cache",
@@ -60,9 +59,22 @@
     },
     {
       "id": "determinism",
-      "run": "swift build --product dolly && Scripts/determinism.sh \"$(swift build --show-bin-path)/dolly\" Sources",
+      "title": "Quality · Determinism",
       "after": "linux-debug",
-      "title": "Quality · Determinism"
+      "determinism": {
+        "executable": "dolly",
+        "arguments": [
+          "analyze",
+          "--format",
+          "json",
+          "--no-cache",
+          "--relative-to",
+          "."
+        ],
+        "paths": [
+          "Sources"
+        ]
+      }
     }
   ],
   "localChecks": [
