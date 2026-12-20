@@ -9,11 +9,11 @@ carry the same list as a CycloneDX SBOM (`*.sbom.cdx.json`).
 
 | Package | Version | Revision | Direct | License | Source |
 | --- | --- | --- | --- | --- | --- |
-| `aemi` | 0.1.10 | `2e293d38d929` | yes | MIT | <https://github.com/g-cqd/Aemi.git> |
+| `aemi` | 0.1.12 | `c414bc4a2ec5` | yes | MIT | <https://github.com/g-cqd/Aemi.git> |
 | `aemijson` | 0.2.9 | `eaa5f84bbc61` | yes | MIT | <https://github.com/g-cqd/AemiJSON.git> |
 | `aemiprotobuf` | 0.1.3 | `0429f5147888` | yes | MIT | <https://github.com/g-cqd/AemiProtobuf.git> |
 | `aemiregex` | 0.1.2 | `9fd96954b941` | no | MIT | <https://github.com/g-cqd/AemiRegex.git> |
-| `aemisearch` | 0.2.4 | `773938c17a63` | yes | MIT | <https://github.com/g-cqd/AemiSearch.git> |
+| `aemisearch` | 0.2.5 | `22a034ab0a3b` | yes | MIT | <https://github.com/g-cqd/AemiSearch.git> |
 | `analyzerkit` | — | `e5c987cdf385` | yes | MIT | <https://github.com/g-cqd/AnalyzerKit.git> |
 | `indexstore-db` | — | `0390867818c2` | no | Apache-2.0 WITH Swift-exception | <https://github.com/swiftlang/indexstore-db.git> |
 | `projectkit` | 0.1.0 | `684036a8413e` | no | MIT | <https://github.com/g-cqd/ProjectKit.git> |
