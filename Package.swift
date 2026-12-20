@@ -23,13 +23,13 @@ let package = Package(
     .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2"),
     .package(
       url: "https://github.com/g-cqd/Aemi.git",
-      from: "0.1.8"),
+      from: "0.1.9"),
     .package(
       url: "https://github.com/g-cqd/AemiSearch.git",
       from: "0.2.4"),
     .package(
       url: "https://github.com/g-cqd/AnalyzerKit.git",
-      revision: "8e316a4e9bd233b5069131063a205a0c1d019df0"
+      revision: "7083bf400b625f02b004a0aa0354f9d2e6313a05"
     ),
     .package(
       url: "https://github.com/g-cqd/AemiProtobuf.git",
