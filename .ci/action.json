@@ -32,9 +32,17 @@
   "commands": [
     {
       "id": "self-analysis",
-      "run": "swift run dolly analyze Sources --strict --no-cache",
       "after": "linux-debug",
-      "title": "Quality · Self Analysis"
+      "title": "Quality · Self Analysis",
+      "selfAnalysis": {
+        "product": "dolly",
+        "arguments": [
+          "analyze",
+          "Sources",
+          "--strict",
+          "--no-cache"
+        ]
+      }
     },
     {
       "id": "full-bundle",
@@ -45,7 +53,6 @@
     },
     {
       "id": "doc-options",
-      "run": "swift build --product dolly && .ci/swift-ci options \"$(swift build --show-bin-path)/dolly\" README.md docs",
       "title": "Documentation · Options",
       "paths": [
         "README.md",
@@ -55,7 +62,14 @@
         "Package.resolved",
         ".ci/action.json"
       ],
-      "os": "linux"
+      "os": "linux",
+      "docOptions": {
+        "product": "dolly",
+        "paths": [
+          "README.md",
+          "docs"
+        ]
+      }
     },
     {
       "id": "determinism",
